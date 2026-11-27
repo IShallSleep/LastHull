@@ -47,6 +47,8 @@
 		return
 	if(!allow_spawn(user))
 		return
+	if(SSticker.mode && !SSticker.mode.allow_ghost_role(user))
+		return
 	if(QDELETED(src) || QDELETED(user))
 		return
 	var/ghost_role = alert("Become [mob_name]? (Warning, You can no longer be revived!)",,"Yes","No")

@@ -35,10 +35,10 @@
 					return MAP_ERROR
 				spawn_location = temp_loc
 			else
-				spawn_location = SSovermap.outposts[1]
+				spawn_location = LAZYACCESS(SSovermap.outposts, 1)
 
 		if(!spawn_location)
-			var/datum/overmap_star_system/system = pick(SSovermap.safe_sectors)
+			var/datum/overmap_star_system/system = pick(length(SSovermap.safe_sectors) ? SSovermap.safe_sectors : SSovermap.tracked_star_systems)
 			spawn_location = system.get_unused_overmap_square()
 
 		var/datum/overmap/ship/controlled/ship = new(spawn_location, template)

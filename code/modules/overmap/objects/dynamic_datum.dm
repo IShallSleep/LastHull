@@ -87,6 +87,7 @@
 	for(var/datum/overmap/outpost/target_outpost as anything in SSovermap.outposts)
 		if(target_outpost.mission_system == current_overmap)
 			SEND_SIGNAL(target_outpost, COMSIG_OVERMAP_PLANET_UNLOADED, planet.planet)
+	GLOB.mission_board?.update_mission_list()
 	. = ..()
 	//This NEEDS to be last so any docked ships get deleted properly
 	if(mapzone)
@@ -198,13 +199,21 @@
  * Chooses a type of level for the dynamic level to use.
  */
 /datum/overmap/dynamic/proc/choose_level_type(load_now = TRUE)
+	if(isnull(current_overmap.base_dynamic_probabilities))
+		current_overmap.base_dynamic_probabilities = current_overmap.dynamic_probabilities.Copy()
 	if(isnull(probabilities))
 		probabilities = current_overmap.dynamic_probabilities
 	if(!isnull(force_encounter))
 		planet = force_encounter
 	else
-		planet = SSmapping.planet_types[force_encounter ? force_encounter : pick_weight_allow_zero(probabilities)]
-		current_overmap.dynamic_probabilities[planet.planet] -= 20
+		var/picked = pick_weight_allow_zero(probabilities)
+		if(isnull(picked) && probabilities == current_overmap.dynamic_probabilities)
+			// Every weight used up (a big sector has many planets): start over from the sector's own weights.
+			for(var/kind in current_overmap.base_dynamic_probabilities)
+				probabilities[kind] = current_overmap.base_dynamic_probabilities[kind]
+			picked = pick_weight_allow_zero(probabilities)
+		planet = SSmapping.planet_types[picked]
+		current_overmap.dynamic_probabilities[planet.planet] = max(0, current_overmap.dynamic_probabilities[planet.planet] - 20)
 
 	set_planet_type(planet)
 
@@ -373,6 +382,9 @@
 	current_event.modify_emptyspace_mapgen(src)
 
 /datum/overmap/dynamic/empty/post_undocked(datum/overmap/ship/controlled/dock_requester)
+	for(var/datum/overmap/ship/controlled/still_docked in contents)
+		if(still_docked != dock_requester)
+			return // another ship is still here, for example one held by a grapple: unloading would delete it
 	if(length(mapzone?.get_mind_mobs()))
 		schedule_unload_retry()
 		return //Dont fuck over stranded people? tbh this shouldn't be called on this condition, instead of bandaiding it inside

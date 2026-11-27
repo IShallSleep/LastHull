@@ -5723,10 +5723,6 @@
 /turf/open/floor/plasteel/tech/techmaint,
 /area/ship/engineering/engine)
 "QS" = (
-/obj/machinery/computer/cargo{
-	dir = 1;
-	icon_state = "computer-left"
-	},
 /obj/effect/turf_decal/techfloor,
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/plasteel/telecomms_floor,

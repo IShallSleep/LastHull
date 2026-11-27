@@ -113,6 +113,30 @@
 	return 1
 
 
+/// Called when a dead mob asks to join the round. Return TRUE if the mode handled it, FALSE to show the normal ship list.
+/datum/game_mode/proc/handle_latejoin(mob/dead/user)
+	return FALSE
+
+/// Text shown in the lobby panel, instead of Join Game, to a player the mode is about to place itself. Null to show the normal options.
+/datum/game_mode/proc/lobby_waiting_text(mob/dead/new_player/player)
+	return null
+
+/// Whether a ghost may take a ghost role (spawner or candidate poll). Pass silent to skip telling them why not.
+/datum/game_mode/proc/allow_ghost_role(mob/user, silent = FALSE)
+	return TRUE
+
+/// Extra lines for a mob's Status tab, or null.
+/datum/game_mode/proc/status_tab_lines(mob/user)
+	return null
+
+/// Where a ship on the overmap should head: list("angle" = degrees clockwise from north, "distance" = squares, "danger" = bool), or null.
+/datum/game_mode/proc/zone_guide(datum/overmap/ship/ship)
+	return null
+
+/// Notice shown on a ship's helm console: list("lines" = list(text), "danger" = bool, "warning" = bool), or null.
+/datum/game_mode/proc/helm_status(datum/overmap/ship/controlled/ship)
+	return null
+
 ///Handles late-join antag assignments
 /datum/game_mode/proc/make_antag_chance(mob/living/carbon/human/character)
 	if(replacementmode && round_converted == 2)

@@ -362,9 +362,6 @@
 /turf/open/floor/plasteel/patterned/grid,
 /area/ship/cargo/starboard)
 "eo" = (
-/obj/machinery/computer/cargo{
-	dir = 1
-	},
 /obj/machinery/light/small/directional/east,
 /obj/effect/turf_decal/corner/opaque/warrablue/half,
 /turf/open/floor/plasteel/mono/dark,

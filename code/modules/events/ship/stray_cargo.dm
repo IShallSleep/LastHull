@@ -67,10 +67,7 @@
 		if(possible_pack_types.len)
 			pack_type = pick(possible_pack_types)
 		else
-			var/datum/overmap/outpost/supplier = pick(SSovermap.outposts)
-			if(!supplier)
-				return
-			pack_type = pick(supplier.market.supply_packs)
+			pack_type = pick(get_trade_market().supply_packs)
 	var/datum/supply_pack/supply_pack
 	if(ispath(pack_type, /datum/supply_pack))
 		supply_pack = new pack_type

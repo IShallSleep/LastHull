@@ -5,20 +5,21 @@
 	weight = 20
 	earliest_start = 5 MINUTES
 
-/datum/round_event_control/high_priority_missiony/can_spawn_event(players_amt, gamemode)
-	if(!(length(SSovermap.outposts)))
+/datum/round_event_control/high_priority_mission/can_spawn_event(players_amt, gamemode)
+	if(!length(SSovermap.outposts) && !GLOB.mission_board)
 		return FALSE
 	return ..()
 
 /datum/round_event/high_priority_mission
 	var/datum/mission/priority_mission
+	/// Outpost issuing the missions, or the sector mission board when there are no outposts (battle royale).
 	var/datum/overmap/outpost/target_outpost
 
 /datum/round_event/high_priority_mission/announce()
 	priority_announce("[target_outpost.outpost_administrator] has issued a series of high priority missions. Details are available at [target_outpost].", "[target_outpost] Mission Program", null, sender_override = "[target_outpost] Communications")
 
 /datum/round_event/high_priority_mission/setup()
-	target_outpost = pick(SSovermap.outposts)
+	target_outpost = length(SSovermap.outposts) ? pick(SSovermap.outposts) : get_mission_board()
 	for(var/i = 0, i<3, i++)
 		var/high_priority = SSmissions.get_weighted_mission_type(target_outpost.get_mission_sector())
 		if(!high_priority)

@@ -197,10 +197,6 @@
 	dir = 5
 	},
 /obj/machinery/airalarm/directional/west,
-/obj/machinery/computer/cargo{
-	dir = 4;
-	icon_state = "computer-right"
-	},
 /turf/open/floor/suns/grid,
 /area/ship/bridge)
 "dt" = (

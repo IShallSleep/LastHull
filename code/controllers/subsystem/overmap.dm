@@ -57,73 +57,36 @@ SUBSYSTEM_DEF(overmap)
 	dynamic_encounters = list()
 	events = list()
 
-#ifdef FULL_INIT
-
-	var/list/outpost_sectors = list()
-
-	var/list/datum/overmap_star_system/wilderness/wilderness_sectors = list()
-
-	outpost_sectors += pick(subtypesof(/datum/overmap_star_system/safezone) - /datum/overmap_star_system/safezone/json_example)
-	outpost_sectors += pick(subtypesof(/datum/overmap_star_system/safezone) - outpost_sectors[1] - /datum/overmap_star_system/safezone/json_example)
-
-	wilderness_sectors += pick(typesof(/datum/overmap_star_system/wilderness))
-	if(wilderness_sectors[1].unique_system)
-		wilderness_sectors += pick(typesof(/datum/overmap_star_system/wilderness) - wilderness_sectors[1])
-	else
-		wilderness_sectors += pick(typesof(/datum/overmap_star_system/wilderness))
-
-
-	if(fexists(SAFEZONE_OVERRIDE_FILEPATH))
-		log_shuttle("Outpost override exists, loading preselected sectors")
-		var/list/selected_outposts = splittext(trim_right(file2text(SAFEZONE_OVERRIDE_FILEPATH)),":") // trim_right because there's often a trailing newline
-		var/datum/overmap_star_system/safezone/potential_type
-		for(var/i = 1, i <= length(selected_outposts), i++)
-			potential_type = text2path(selected_outposts[i])
-			if(!potential_type || !ispath(potential_type, /datum/overmap_star_system/safezone))
-				stack_trace("SSovermap found an safezone override file at [SAFEZONE_OVERRIDE_FILEPATH], but was unable to find the system type [potential_type]!")
-			else
-				outpost_sectors[i] = potential_type
-
-		fdel(SAFEZONE_OVERRIDE_FILEPATH) // don't want it to affect 2 rounds in a row.
-
+	// Battle royale: no outposts or other neutral zones, only wilderness.
+	var/list/wilderness_sectors = pick_wilderness_sectors(4)
 	if(fexists(WILDERNESS_OVERRIDE_FILEPATH))
 		log_shuttle("Wilderness override exists, loading preselected sectors")
 		var/list/selected_wilds = splittext(trim_right(file2text(WILDERNESS_OVERRIDE_FILEPATH)),":") // trim_right because there's often a trailing newline
-		var/datum/overmap_star_system/safezone/potential_type
-		for(var/i = 1, i <= length(selected_wilds), i++)
+		var/potential_type
+		for(var/i = 1, i <= min(length(selected_wilds), 4), i++)
 			potential_type = text2path(selected_wilds[i])
 			if(!potential_type || !ispath(potential_type, /datum/overmap_star_system/wilderness))
 				stack_trace("SSovermap found an wilderness override file at [WILDERNESS_OVERRIDE_FILEPATH], but was unable to find the system type [potential_type]!")
 			else
 				wilderness_sectors[i] = potential_type
-
 		fdel(WILDERNESS_OVERRIDE_FILEPATH) // don't want it to affect 2 rounds in a row.
 
-
-	//future project: make overmap "styles" a selection
-
-	//4 systems. Outpost-Wilderness-Outpost-Wilderness
-	tracked_star_systems[1] = spawn_new_star_system(outpost_sectors[1])
-	safe_sectors += tracked_star_systems[1]
-	tracked_star_systems[2] = spawn_new_star_system(wilderness_sectors[1])
-	wild_sectors += tracked_star_systems[2]
-	tracked_star_systems[3] = spawn_new_star_system(outpost_sectors[2])
-	safe_sectors += tracked_star_systems[3]
-	tracked_star_systems[4] = spawn_new_star_system(wilderness_sectors[2])
-	wild_sectors += tracked_star_systems[4]
-
-	looplink_4_systems()
-
+	var/big_sector_size = CONFIG_GET(number/br_sector_size)
+	if(big_sector_size)
+		// one big sector, where the battle royale's safe zone shrinks
+		wild_sectors += spawn_new_star_system(make_big_sector(wilderness_sectors[1], big_sector_size))
+	else
+#ifdef FULL_INIT
+		var/sector_count = 4
 #else
-
-	tracked_star_systems[1] = spawn_new_star_system(/datum/overmap_star_system/safezone)
-	safe_sectors += tracked_star_systems[1]
-	tracked_star_systems[2] = spawn_new_star_system(/datum/overmap_star_system/wilderness)
-	wild_sectors += tracked_star_systems[2]
-
-	tracked_star_systems[1].create_jump_point_link(tracked_star_systems[2],4)
-
+		var/sector_count = 2
 #endif
+		for(var/i in 1 to sector_count)
+			wild_sectors += spawn_new_star_system(wilderness_sectors[i])
+		if(sector_count == 4)
+			looplink_4_systems()
+		else
+			tracked_star_systems[1].create_jump_point_link(tracked_star_systems[2], 4)
 
 	SEND_GLOBAL_SIGNAL(COMSIG_OVERMAP_FINISHED_CREATION)
 
@@ -147,11 +110,26 @@ SUBSYSTEM_DEF(overmap)
 				if(MC_TICK_CHECK)
 					return
 
-/datum/controller/subsystem/overmap/proc/link_systems_to_center()
-	var/datum/overmap_star_system/first_system = safe_sectors[1]
-	var/datum/overmap_star_system/second_system = safe_sectors[2]
-	first_system.create_jump_point_link(wild_sectors[1], 4)
-	second_system.create_jump_point_link(wild_sectors[1], 8)
+/// Builds a wilderness sector of the given type and side length, with planets scaled to its area.
+/datum/controller/subsystem/overmap/proc/make_big_sector(datum/overmap_star_system/sector_type, side)
+	var/datum/overmap_star_system/sector = new sector_type(FALSE)
+	var/normal_side = sector.size || CONFIG_GET(number/overmap_size)
+	var/normal_planets = isnull(sector.max_overmap_dynamic_events) ? CONFIG_GET(number/max_overmap_dynamic_events) : sector.max_overmap_dynamic_events
+	sector.size = side
+	var/wanted_planets = CONFIG_GET(number/br_sector_planets)
+	sector.max_overmap_dynamic_events = wanted_planets || clamp(round(normal_planets * (side / normal_side) ** 2), normal_planets, 40)
+	// Weak energy signals are space ruins, the richest points of interest: fewer of them.
+	if(sector.dynamic_probabilities[DYNAMIC_WORLD_SPACERUIN])
+		sector.dynamic_probabilities[DYNAMIC_WORLD_SPACERUIN] = round(sector.dynamic_probabilities[DYNAMIC_WORLD_SPACERUIN] * CONFIG_GET(number/br_signal_weight_percent) / 100)
+	sector.setup_system()
+	return sector
+
+/// Picks how_many different wilderness sector types.
+/datum/controller/subsystem/overmap/proc/pick_wilderness_sectors(how_many)
+	var/list/candidates = shuffle(typesof(/datum/overmap_star_system/wilderness))
+	. = list()
+	for(var/i in 1 to how_many)
+		. += candidates[(i - 1) % length(candidates) + 1]
 
 /datum/controller/subsystem/overmap/proc/looplink_4_systems()
 	var/sector_size = length(tracked_star_systems)
@@ -320,7 +298,7 @@ SUBSYSTEM_DEF(overmap)
 	if(!ship_loc && template.space_spawn)
 		ship_loc = null
 	else
-		ship_loc = SSovermap.outposts[1]
+		ship_loc = LAZYACCESS(SSovermap.outposts, 1)
 
 	ship_spawning = TRUE
 	. = new /datum/overmap/ship/controlled(ship_loc, system_to_spawn_in, template, TRUE, FALSE, ship_name) //This statement SHOULDN'T runtime (not counting runtimes actually in the constructor) so ship_spawning should always be toggled.
@@ -372,10 +350,12 @@ SUBSYSTEM_DEF(overmap)
 ///Selects an outpost and makes its sector jumpable.
 
 /datum/eor_outpost_picker/proc/call_recall(datum/overmap/outpost/excluded_outpost)
+	if(!length(SSovermap.outposts)) // battle royale has no outposts
+		return FALSE
 
 	if(length(SSovermap.outposts) == 1)
 		message_admins("Only one outpost.")
-		outpost_of_the_day = SSovermap.outposts[1]
+		outpost_of_the_day = LAZYACCESS(SSovermap.outposts, 1)
 		outpost_of_the_day.current_overmap.can_jump_to = TRUE
 		return TRUE
 

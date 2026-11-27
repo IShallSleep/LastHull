@@ -102,6 +102,8 @@
 #define INTERACTION_OVERMAP_QUICKDOCK "Quick Dock"
 #define INTERACTION_OVERMAP_HAIL "Hail"
 #define INTERACTION_OVERMAP_INTERDICTION "Reverse Dock (Interdiction)"
+/// Pulls both ships into the same patch of empty space, side by side, for boarding. Works whatever the ships' docking ports.
+#define INTERACTION_OVERMAP_GRAPPLE "Grapple (Boarding)"
 //Used by empty space
 #define INTERACTION_OVERMAP_SETSIGNALSPRITE "Set Signal Appearance"
 //Used by jump points

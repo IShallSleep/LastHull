@@ -8347,10 +8347,6 @@
 /area/ship/crew/cryo)
 "ED" = (
 /obj/effect/turf_decal/techfloor,
-/obj/machinery/computer/cargo{
-	dir = 1;
-	icon_state = "computer-left"
-	},
 /obj/machinery/camera/autoname/directional/south,
 /turf/open/floor/plasteel/telecomms_floor,
 /area/ship/bridge/cool)

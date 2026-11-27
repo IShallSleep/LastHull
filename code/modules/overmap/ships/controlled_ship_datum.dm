@@ -8,7 +8,7 @@
 /datum/overmap/ship/controlled
 	token_type = /obj/overmap/rendered
 	dock_time = 10 SECONDS
-	interaction_options = list(INTERACTION_OVERMAP_DOCK, INTERACTION_OVERMAP_QUICKDOCK, INTERACTION_OVERMAP_HAIL, INTERACTION_OVERMAP_INTERDICTION)
+	interaction_options = list(INTERACTION_OVERMAP_GRAPPLE, INTERACTION_OVERMAP_DOCK, INTERACTION_OVERMAP_QUICKDOCK, INTERACTION_OVERMAP_HAIL, INTERACTION_OVERMAP_INTERDICTION)
 
 	///Vessel estimated thrust per full burn
 	var/est_thrust
@@ -30,6 +30,8 @@
 	var/list/obj/machinery/computer/helm/helms = list()
 	/// Is helm access for this ship locked
 	var/helm_locked = FALSE
+	/// FALSE stops the helm from printing a new shipkey for the first person to use it (battle royale bot ships).
+	var/allow_shipkey = TRUE
 	///Shipwide bank account used for cargo consoles and bounty payouts.
 	var/datum/bank_account/ship/ship_account
 	///Crew Owned Bank Accounts.
@@ -130,7 +132,7 @@
 		unique_ship_access = source_template.unique_ship_access
 		job_slots = source_template.job_slots?.Copy()
 		ship_class = source_template.ship_class
-		stationary_icon_state = creation_template.token_icon_state
+		// every ship is drawn with the same sprite, turned to its bow, so the class icon isn't used for the token
 		alter_token_appearance()
 		if(create_shuttle)
 			shuttle_port = SSshuttle.load_template(creation_template, src)
@@ -320,7 +322,7 @@
 		return
 	avg_fuel_amnt = round(fuel_avg / engine_amnt * 100)
 
-/datum/overmap/ship/controlled/tick_move()
+/datum/overmap/ship/controlled/tick_move(seconds_per_tick = 1)
 	if(avg_fuel_amnt < 1)
 		//Slow down a little when there's no fuel
 		adjust_speed(clamp(-speed_x, max_speed * -0.001, max_speed * 0.001), clamp(-speed_y, max_speed * -0.001, max_speed * 0.001))

@@ -3577,10 +3577,6 @@
 /turf/open/floor/plating/airless,
 /area/ship/external/dark)
 "RM" = (
-/obj/machinery/computer/cargo{
-	dir = 8;
-	icon_state = "computer-left"
-	},
 /obj/machinery/button/door{
 	dir = 8;
 	pixel_x = -6;

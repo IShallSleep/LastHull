@@ -486,7 +486,7 @@ SUBSYSTEM_DEF(shuttle)
 							selected_system = temp_loc.current_overmap
 							ship_loc = temp_loc
 						else
-							ship_loc = SSovermap.outposts[1]
+							ship_loc = LAZYACCESS(SSovermap.outposts, 1)
 							selected_system = SSovermap.tracked_star_systems[1]
 					if("Specific Overmap Square")
 						var/loc_x = input(user, "X overmap coordinate:") as num

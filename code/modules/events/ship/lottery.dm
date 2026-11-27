@@ -14,7 +14,7 @@
 /datum/round_event/ship/lottery/setup()
 	if(!..())
 		return FALSE
-	target_outpost = pick(SSovermap.outposts)
+	target_outpost = length(SSovermap.outposts) ? pick(SSovermap.outposts) : null
 
 	creds_won = cubic_random(100, 10000)
 

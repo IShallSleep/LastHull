@@ -758,10 +758,6 @@
 /turf/open/floor/plasteel/tech/grid,
 /area/ship/security/armory)
 "jC" = (
-/obj/machinery/computer/cargo{
-	icon_state = "computer-middle";
-	dir = 1
-	},
 /turf/open/floor/plasteel/tech,
 /area/ship/bridge)
 "jN" = (

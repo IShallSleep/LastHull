@@ -3375,9 +3375,6 @@
 	dir = 10
 	},
 /obj/effect/decal/cleanable/dirt/dust,
-/obj/machinery/computer/cargo{
-	dir = 1
-	},
 /obj/machinery/light/directional/west,
 /turf/open/floor/wood,
 /area/ship/cargo/office)

@@ -3085,10 +3085,6 @@
 /obj/effect/turf_decal/techfloor{
 	dir = 4
 	},
-/obj/machinery/computer/cargo{
-	icon_state = "computer-left";
-	dir = 8
-	},
 /obj/structure/cable{
 	icon_state = "2-8"
 	},

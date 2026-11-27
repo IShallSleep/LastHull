@@ -1,49 +1,61 @@
-# Shiptest Codebase
+# Last Hull
 
-[![Checks](https://github.com/shiptest-ss13/Shiptest/workflows/Checks/badge.svg)](https://github.com/shiptest-ss13/Shiptest/actions/workflows/ci_suite.yml) [![Percentage of issues still open](http://isitmaintained.com/badge/open/shiptest-ss13/Shiptest.svg)](https://isitmaintained.com/project/shiptest-ss13/Shiptest "Percentage of issues still open") [![Average time to resolve an issue](http://isitmaintained.com/badge/resolution/shiptest-ss13/Shiptest.svg)](https://isitmaintained.com/project/shiptest-ss13/Shiptest "Average time to resolve an issue") [![GitHub issues](https://img.shields.io/github/issues/shiptest-ss13/Shiptest)](https://github.com/shiptest-ss13/Shiptest/issues) ![GitHub top language](https://img.shields.io/github/languages/top/shiptest-ss13/Shiptest)
+**Last Hull** is a battle royale fork of [Shiptest](https://github.com/shiptest-ss13/Shiptest), a ship-based Space Station 13 server.
 
-[![forthebadge](https://forthebadge.com/images/badges/built-with-resentment.svg)](https://forthebadge.com) [![forthebadge](https://forthebadge.com/images/badges/contains-technical-debt.svg)](https://user-images.githubusercontent.com/8171642/50290880-ffef5500-043a-11e9-8270-a2e5b697c86c.png) [![forinfinityandbyond](https://user-images.githubusercontent.com/5211576/29499758-4efff304-85e6-11e7-8267-62919c3688a9.gif)](https://www.reddit.com/r/SS13/comments/5oplxp/what_is_the_main_problem_with_byond_as_an_engine/dclbu1a)
+Every crew gets its own ship, and every ship is hostile. Crews start with the same budget, far apart in one big sector.
+They research, mine, salvage and land on planets as in Shiptest, while arming up for the fight.
+A storm closes in on the sector, and sensor sweeps give away every ship's position.
+Sooner or later the crews have to meet. Only one ship flies home: the last hull standing.
 
--   **Website:** <https://shiptest.net>
--   **Ko-Fi:** <https://ko-fi.com/shiptest>
--   **Wiki:** <https://shiptest.net/wiki>
--   **Code Docs:** <https://codedocs.shiptest.net>
--   **Discord:** <https://shiptest.net/discord>
--   **Coderbus Discord:** <https://discord.gg/Vh8TJp9>
+> Документация на русском: [BATTLE_ROYALE.md](BATTLE_ROYALE.md).
 
-This is the codebase for the Ship-based Shiptest flavoured fork of SpaceStation 13.
+## How a round plays
 
-Shiptest is a thrill-packed round-based exploration and roleplaying game set against the backdrop of a whimsical metal spacefaring machine masquerading as a spaceship, with charming spritework designed to represent the sci-fi setting and it's dangerous undertones. Have fun, and survive with your crew!
+- **One mode only.** Ready players are split evenly into crews. Each crew gets a different ship from a balanced pool,
+  and the ships spawn as far from each other as possible. The last crew with a living member wins.
+- **One big sector.** The round takes place in a single 40×40 sector with no jump points. Ships fly freely on the
+  overmap, with inertia, a bow heading and turning.
+- **Shrinking storm.** The safe zone shrinks in stages. Each new zone is announced a few minutes ahead and marked on
+  the overmap. Outside it, lightning, ion pulses, meteors and radiation tear ships apart, harder with every stage.
+  A green arrow on the overmap points the way back to safety.
+- **Sensor sweeps.** After a grace period every surviving ship's position is broadcast, more and more often.
+- **Planet timer.** A crew can't camp one planet. After 15 minutes docked, a planetary storm starts breaking the
+  ship's equipment until it leaves.
+- **No outposts.** There is no neutral ground. The captain carries a trade uplink and a deployable trade telepad
+  to sell goods, buy supplies and take missions. The uplink survives its crew, as loot.
+- **Boarding.** Grapple a ship on the same overmap square from the helm, or teleport aboard with a boarding telepad.
+- **Bot crews.** Small rounds are filled up with NPC crews on their own ships, so even one player gets a fight.
+- **Clear information.** A briefing window at roundstart, timers in the Status tab and on the helm, warnings before
+  every sweep and shrink. Admins get a Battle Royale Panel to watch crews and move the round's timers.
 
-## DOWNLOADING
+Every timer and number is set in the BATTLE ROYALE section of [config/game_options.txt](config/game_options.txt).
 
-[Downloading](.github/DOWNLOADING.md)
+## Running a server
 
-[Running on the server](.github/RUNNING_A_SERVER.md)
+Build with `BUILD.cmd` in the root folder, then start the server. To play alone on your machine, run `run_local.bat`:
+it starts DreamDaemon on port 1337 and connects DreamSeeker to it. One ready player gets a round against bot crews.
 
-[Maps and Away Missions](.github/MAPS_AND_AWAY_MISSIONS.md)
+General setup is unchanged from Shiptest:
 
-## Requirements for contributors
+- [Downloading](.github/DOWNLOADING.md)
+- [Running a server](.github/RUNNING_A_SERVER.md)
+- [Maps and away missions](.github/MAPS_AND_AWAY_MISSIONS.md)
 
-[Guidelines for Contributors](.github/CONTRIBUTING.md)
+## Contributing
 
-[Documenting your code](.github/AUTODOC_GUIDE.md)
+- [Guidelines for contributors](.github/CONTRIBUTING.md)
+- [Documenting your code](.github/AUTODOC_GUIDE.md)
 
-[Policy configuration system](.github/POLICYCONFIG.md)
+The mode lives in [code/game/gamemodes/battle_royale/](code/game/gamemodes/battle_royale/). Its unit tests are in
+[code/modules/unit_tests/battle_royale.dm](code/modules/unit_tests/battle_royale.dm).
 
-## CODEBASE CREDITS
+## Credits
 
--   Whitesands, for the original codebase
--   /tg/, for the original codebase of the original codebase
--   BeeStation, for the many QoL changes
--   Oracle, for the inspiration and wonderful features and sprites
--   Interstation, for bridging the gap between Oracle and Modern /tg/
--   YogStation, for multiple different features
--   Baystation, for the initial overmap concept and sprites
+- [Shiptest](https://github.com/shiptest-ss13/Shiptest), the codebase this fork is built on, and everyone it credits:
+  Whitesands, /tg/station, BeeStation, Oracle, Interstation, YogStation and Baystation.
+- [CeladonSS13](https://github.com/CeladonSS13/Shiptest), for the free-movement overmap, its icons and the boarding telepad.
 
-And thank you to any other codebase not mentioned here that has been used in the code. Your wonderful contributions are known.
-
-## LICENSE
+## License
 
 All code after [commit 333c566b88108de218d882840e61928a9b759d8f on 2014/31/12 at 4:38 PM PST](https://github.com/tgstation/tgstation/commit/333c566b88108de218d882840e61928a9b759d8f) is licensed under [GNU AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html).
 

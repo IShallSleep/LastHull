@@ -179,7 +179,7 @@
 	if(isliving(user) && !viewer && check_keylock())
 		return
 
-	if(!current_ship.shipkey && istype(user) && Adjacent(user) && !viewer)
+	if(!current_ship.shipkey && current_ship.allow_shipkey && istype(user) && Adjacent(user) && !viewer)
 		say("Generated new shipkey, do not lose it!")
 		var/key = new /obj/item/key/ship(get_turf(src), current_ship)
 		user.put_in_hands(key)
@@ -254,8 +254,11 @@
 	.["y"] = current_ship.y || current_ship.docked_to.y
 	.["docking"] = current_ship.docking
 	.["docked"] = current_ship.docked_to
-	.["heading"] = dir2text(current_ship.get_heading()) || "None"
+	.["heading"] = round(current_ship.bow_heading) // where the bow points
+	.["course"] = current_ship.get_course() // where the ship is travelling
+	.["rotating"] = current_ship.rotating
 	.["sector"] = current_overmap.name
+	.["modeStatus"] = SSticker.mode?.helm_status(current_ship)
 	.["speed"] = current_ship.get_speed()
 	.["eta"] = current_ship.get_eta()
 	.["estThrust"] = current_ship.est_thrust
@@ -421,6 +424,12 @@
 					current_ship.change_heading(BURN_NONE)
 					return
 				current_ship.change_heading(new_direction)
+				return
+			if("rotate_left")
+				current_ship.toggle_rotation(-1)
+				return
+			if("rotate_right")
+				current_ship.toggle_rotation(1)
 				return
 			if("stop")
 				if(current_ship.burn_direction == BURN_NONE)

@@ -3,33 +3,52 @@
  *
  * Basically, any overmap object that is capable of moving by itself. //wouldnt it make more sense for this to be named /datum/overmap/movable
  *
+ * Movement is free-flowing, after the CeladonSS13 overmap: a ship has a bow heading it can turn, thrusts relative to it,
+ * keeps its momentum and glides smoothly between grid squares (SSovermap_physics moves it every tick).
+ * Ships do not collide with each other.
  */
+
+/// One fading mark of a ship's wake on the overmap.
+/obj/effect/overmap_trail
+	icon = 'icons/misc/overmap.dmi'
+	icon_state = "ship_trail"
+	alpha = 200
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	anchored = TRUE
+
+/// The ship sprite and velocity arrow drawn on a ship's token. They sit in the token's vis_contents, so they follow it,
+/// and fade with it when the ship cloaks.
+/obj/effect/overmap_ship_visual
+	icon = 'icons/misc/overmap.dmi'
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	vis_flags = VIS_INHERIT_PLANE | VIS_INHERIT_LAYER
+	appearance_flags = KEEP_APART | TILE_BOUND | PIXEL_SCALE
+
 /datum/overmap/ship
 	name = "overmap vessel"
 	char_rep = ">"
-	token_icon_state = "ship"
+	token_icon_state = "ship_point"
 
 	///If TRUE stationary_icon_state and moving_icon_state are used instead of an overlay being applied to stationary_icon_state
 	var/legacy_rendering_switch = FALSE
 
 	///the icon state used when we are stationary
-	//var/stationary_icon_state = "ship"
-	var/stationary_icon_state = "ship_generic"
+	var/stationary_icon_state = "ship_point"
 	///the icon state used when we are moving
 	var/moving_icon_state = "ship_moving"
 
-	///Timer ID of the looping movement timer
-	var/movement_callback_id
 	///Max possible speed (1 tile per tick / 600 tiles per minute)
 	var/static/max_speed = 1
 	///Minimum speed. Any lower is rounded down. (0.01 tiles per minute)
 	var/static/min_speed = 1/(100 MINUTES)
+	///Above this speed, in grid squares per minute, the ship slowly loses speed, which softly caps it.
+	var/static/drag_speed = 60
 
-	///The current speed in x direction in grid squares per minute
+	///The current speed in x direction in grid squares per decisecond
 	var/speed_x = 0
-	///The current speed in y direction in grid squares per minute
+	///The current speed in y direction in grid squares per decisecond
 	var/speed_y = 0
-	///The direction being accelerated in
+	///The direction being accelerated in, relative to the bow: NORTH is forward, SOUTH astern, EAST and WEST sideways
 	var/burn_direction = BURN_NONE
 	///Percentage of thruster power being used
 	var/burn_percentage = 50
@@ -39,19 +58,65 @@
 
 	var/registered_to_docked = FALSE
 
+	///Where the bow points, in degrees clockwise from north
+	var/bow_heading = 0
+	///-1 turning to port, 1 turning to starboard, 0 holding the heading
+	var/rotating = 0
+	///Current turning speed in degrees per physics tick; it builds up while turning
+	var/rotation_velocity = 0
+	///Position within the current grid square, in pixels from its centre
+	var/pixel_offset_x = 0
+	var/pixel_offset_y = 0
+	///The ship sprite on the token, turned to the bow heading
+	var/obj/effect/overmap_ship_visual/ship_image
+	///The arrow on the token showing the velocity
+	var/obj/effect/overmap_ship_visual/velocity_arrow
+	/// Green arrow towards the safe zone, shown while the game mode says the ship should head there.
+	var/obj/effect/overmap_ship_visual/zone_arrow
+	///The marks of the ship's wake, newest first
+	var/list/obj/effect/overmap_trail/trails = list()
+	///Physics ticks until the next wake mark
+	var/trail_cooldown = 0
+
 /datum/overmap/ship/Initialize(position, system_spawned_in, ...)
 	. = ..()
+	SSovermap_physics.ships += src
+	setup_token_visuals()
 	if(docked_to)
 		RegisterSignal(docked_to, COMSIG_OVERMAP_MOVED, PROC_REF(on_docked_to_moved))
 		registered_to_docked = TRUE
 
 /datum/overmap/ship/Destroy()
-	if(movement_callback_id)
-		deltimer(movement_callback_id, SSovermap_movement)
+	SSovermap_physics.ships -= src
+	clear_trails()
+	QDEL_NULL(ship_image)
+	QDEL_NULL(velocity_arrow)
+	QDEL_NULL(zone_arrow)
 	return ..()
+
+/datum/overmap/ship/set_or_create_token(obj/overmap/takeover)
+	. = ..()
+	setup_token_visuals()
+
+/// Puts the ship sprite and velocity arrow on the token.
+/datum/overmap/ship/proc/setup_token_visuals()
+	if(!token)
+		return
+	if(!ship_image)
+		ship_image = new
+		ship_image.icon_state = "ship"
+	if(!velocity_arrow)
+		velocity_arrow = new
+		velocity_arrow.icon_state = "movement_vector"
+		velocity_arrow.layer = ship_image.layer + 0.01
+	token.vis_contents |= list(ship_image, velocity_arrow)
+	if(zone_arrow)
+		token.vis_contents |= zone_arrow
+	update_ship_visuals()
 
 /datum/overmap/ship/complete_dock(datum/overmap/dock_target, datum/docking_ticket/ticket)
 	. = ..()
+	reset_glide()
 	if(!registered_to_docked)
 		RegisterSignal(dock_target, COMSIG_OVERMAP_MOVED, PROC_REF(on_docked_to_moved))
 		registered_to_docked = TRUE
@@ -60,10 +125,11 @@
 	UnregisterSignal(docked_to, COMSIG_OVERMAP_MOVED)
 	registered_to_docked = FALSE
 	. = ..()
+	reset_glide()
 
 /datum/overmap/ship/Undock(force = FALSE)
 	. = ..()
-	if(istype(/datum/overmap/ship, docked_to))
+	if(istype(docked_to, /datum/overmap/ship))
 		var/datum/overmap/ship/old_dock = docked_to
 		adjust_speed(old_dock.speed_x, old_dock.speed_y)
 
@@ -72,59 +138,93 @@
 	y = docked_to.y
 	token.update_screen()
 
+/// Puts the ship back in the centre of its square, with no glide or wake.
+/datum/overmap/ship/proc/reset_glide()
+	pixel_offset_x = 0
+	pixel_offset_y = 0
+	clear_trails()
+	if(token)
+		animate(token)
+		token.pixel_w = 0
+		token.pixel_z = 0
+
 /**
  * Change the speed in any direction.
  * * n_x - Speed in the X direction to change
  * * n_y - Speed in the Y direction to change
  */
 /datum/overmap/ship/proc/adjust_speed(n_x, n_y)
-	var/offset = 1
-	if(movement_callback_id)
-		var/previous_time = 1 / MAGNITUDE(speed_x, speed_y)
-		offset = clamp(timeleft(movement_callback_id, SSovermap_movement) / previous_time, 0, 1)
-		deltimer(movement_callback_id, SSovermap_movement)
-		movement_callback_id = null //just in case
+	if(QDELING(src) || docked_to)
+		return
 
-	speed_x = min(max_speed, speed_x + n_x)
-	speed_y = min(max_speed, speed_y + n_y)
+	speed_x = clamp(speed_x + n_x, -max_speed, max_speed)
+	speed_y = clamp(speed_y + n_y, -max_speed, max_speed)
 
 	if(speed_x < min_speed && speed_x > -min_speed)
 		speed_x = 0
 	if(speed_y < min_speed && speed_y > -min_speed)
 		speed_y = 0
 
-	token.update_icon_state()
+	if(get_speed() >= drag_speed)
+		speed_x *= 0.98
+		speed_y *= 0.98
+
 	update_visuals()
-
-	if(is_still() || QDELING(src) || movement_callback_id || docked_to || docking)
-		return
-
-	var/timer = 1 / MAGNITUDE(speed_x, speed_y) * offset
-	movement_callback_id = addtimer(CALLBACK(src, PROC_REF(tick_move)), timer, TIMER_STOPPABLE, SSovermap_movement)
 
 /**
- * Called by [/datum/overmap/ship/proc/adjust_speed], this continually moves the ship according to its speed
+ * Moves the ship by its speed over the given time, called by SSovermap_physics every tick.
+ * The ship glides within its grid square, and steps to the next square when it crosses an edge.
  */
-/datum/overmap/ship/proc/tick_move()
-	if(is_still() || QDELING(src) || docked_to)
-		adjust_speed(-speed_x, -speed_y)
-		deltimer(movement_callback_id, SSovermap_movement)
-		movement_callback_id = null
+/datum/overmap/ship/proc/tick_move(seconds_per_tick = 1)
+	if(QDELING(src) || docked_to || docking || is_still())
 		return
-	overmap_move(x + SIGN(speed_x), y + SIGN(speed_y))
-	update_visuals()
+	var/tile = world.icon_size
+	var/deciseconds = seconds_per_tick * 10
+	var/new_offset_x = pixel_offset_x + speed_x * tile * deciseconds
+	var/new_offset_y = pixel_offset_y + speed_y * tile * deciseconds
+	var/step_x = 0
+	var/step_y = 0
+	while(new_offset_x >= tile / 2)
+		new_offset_x -= tile
+		step_x++
+	while(new_offset_x < -tile / 2)
+		new_offset_x += tile
+		step_x--
+	while(new_offset_y >= tile / 2)
+		new_offset_y -= tile
+		step_y++
+	while(new_offset_y < -tile / 2)
+		new_offset_y += tile
+		step_y--
 
-	if(movement_callback_id)
-		deltimer(movement_callback_id, SSovermap_movement)
+	if(step_x || step_y)
+		overmap_move(x + step_x, y + step_y)
+		if(token) // keep the token where it was drawn, relative to its new square, so the glide stays smooth
+			token.pixel_w -= step_x * tile
+			token.pixel_z -= step_y * tile
+	pixel_offset_x = new_offset_x
+	pixel_offset_y = new_offset_y
+	if(token)
+		animate(token, pixel_w = round(pixel_offset_x), pixel_z = round(pixel_offset_y), time = deciseconds, flags = ANIMATION_PARALLEL)
+	update_trail()
+	update_zone_arrow()
 
-	//Queue another movement
-	var/current_speed = MAGNITUDE(speed_x, speed_y)
-	if(!current_speed)
+/// Turns the bow while the helm holds a turn, building up turning speed.
+/datum/overmap/ship/proc/tick_rotation()
+	if(!rotating || docked_to)
 		return
+	rotation_velocity = clamp(rotation_velocity + rotating, -90, 90)
+	bow_heading = SIMPLIFY_DEGREES(bow_heading + rotation_velocity)
+	update_ship_visuals()
 
-	var/timer = 1 / current_speed
-	movement_callback_id = addtimer(CALLBACK(src, PROC_REF(tick_move)), timer, TIMER_STOPPABLE, SSovermap_movement)
-	token.update_screen()
+/// Starts turning in the given direction (-1 port, 1 starboard), or stops if already turning that way.
+/datum/overmap/ship/proc/toggle_rotation(direction)
+	if(rotating == direction)
+		rotating = 0
+		rotation_velocity = 0
+		return
+	rotating = direction
+	rotation_velocity = 0
 
 /**
  * Returns whether or not the ship is moving in any direction.
@@ -133,10 +233,7 @@
 	return !speed_x && !speed_y
 
 /**
- * Returns the total speed in all directions.
- *
- * The equation for acceleration is as follows:
- * 60 SECONDS / (1 / ([ship's speed] / ([ship's mass] * 100)))
+ * Returns the total speed in all directions, in grid squares per minute.
  */
 /datum/overmap/ship/proc/get_speed()
 	if(is_still())
@@ -159,61 +256,57 @@
 		else
 			. |= SOUTH
 
+/// Returns the direction of travel in degrees clockwise from north.
+/datum/overmap/ship/proc/get_course()
+	if(is_still())
+		return 0
+	return round(SIMPLIFY_DEGREES(90 - arctan(speed_x, speed_y)))
+
 /**
- * Returns the estimated time in deciseconds to the next tile at current speed, or approx. time until reaching the destination when on autopilot
+ * Returns the estimated time to the next grid square at current speed
  */
 /datum/overmap/ship/proc/get_eta()
-	. += timeleft(movement_callback_id, SSovermap_movement)
-	if(!.)
+	if(is_still())
 		return "--:--"
-	. /= 10 //they're in deciseconds
-	return "[add_leading(num2text((. / 60) % 60), 2, "0")]:[add_leading(num2text(. % 60), 2, "0")]"
+	var/half_tile = world.icon_size / 2
+	var/deciseconds = INFINITY
+	if(speed_x)
+		var/distance_x = speed_x > 0 ? half_tile - pixel_offset_x : half_tile + pixel_offset_x
+		deciseconds = min(deciseconds, distance_x / (abs(speed_x) * world.icon_size))
+	if(speed_y)
+		var/distance_y = speed_y > 0 ? half_tile - pixel_offset_y : half_tile + pixel_offset_y
+		deciseconds = min(deciseconds, distance_y / (abs(speed_y) * world.icon_size))
+	var/seconds = round(deciseconds / 10)
+	return "[add_leading(num2text((seconds / 60) % 60), 2, "0")]:[add_leading(num2text(seconds % 60), 2, "0")]"
 
 /datum/overmap/ship/process(seconds_per_tick)
 	if((burn_direction == BURN_STOP && is_still()) || docked_to || docking)
 		change_heading(BURN_NONE)
 		return
 
-	var/added_velocity = calculate_burn(burn_direction, burn_engines(burn_percentage, seconds_per_tick))
-
-	//Slows down the ship just enough to come to a full stop
+	if(burn_direction == BURN_NONE)
+		return
+	var/thrust = burn_engines(burn_percentage, seconds_per_tick)
 	if(burn_direction == BURN_STOP)
-		if(speed_x > 0)
-			added_velocity["x"] = max(-speed_x, added_velocity["x"])
-		else
-			added_velocity["x"] = min(-speed_x, added_velocity["x"])
-		if(speed_y > 0)
-			added_velocity["y"] = max(-speed_y, added_velocity["y"])
-		else
-			added_velocity["y"] = min(-speed_y, added_velocity["y"])
+		// brake against the current velocity, just enough to come to a full stop
+		var/speed = MAGNITUDE(speed_x, speed_y)
+		var/braking = min(speed, thrust) / speed
+		adjust_speed(-speed_x * braking, -speed_y * braking)
+		return
 
+	var/list/added_velocity = calculate_burn(burn_direction, thrust)
 	adjust_speed(added_velocity["x"], added_velocity["y"])
 
 /**
- * Calculates the amount of acceleration to apply to the ship given the direction and velocity increase
- * * direction - The direction to accelerate in
+ * Calculates the velocity to add for a burn in the given direction, relative to the bow
+ * * direction - The direction to accelerate in: NORTH is forward along the bow heading
  * * acceleration - The acceleration to apply
  */
 /datum/overmap/ship/proc/calculate_burn(direction, acceleration)
-	var/heading = get_heading()
-	//Slowing down
-	if(direction == BURN_STOP && heading)
-		direction = DIRFLIP(heading)
-	if(!(direction in GLOB.cardinals))
-		acceleration /= SQRT_2 //Makes it so going diagonally isn't 2x as efficient
-
-	var/list/acceleration_vector = list("x" = 0, "y" = 0)
-
-	if(direction & EAST)
-		acceleration_vector["x"] = acceleration
-	else if(direction & WEST)
-		acceleration_vector["x"] = -acceleration
-	if(direction & NORTH)
-		acceleration_vector["y"] = acceleration
-	else if(direction & SOUTH)
-		acceleration_vector["y"] = -acceleration
-
-	return acceleration_vector
+	if(!(direction in GLOB.alldirs))
+		return list("x" = 0, "y" = 0)
+	var/angle = SIMPLIFY_DEGREES(bow_heading + dir2angle(direction))
+	return list("x" = acceleration * sin(angle), "y" = acceleration * cos(angle))
 
 /**
  * Returns the amount of acceleration to apply to the ship based on the percentage of the engines that are burning, and the time since the last burn tick.
@@ -246,39 +339,83 @@
 		char_rep = "^"
 	else if(direction & SOUTH)
 		char_rep = "v"
-	alter_token_appearance()
+	update_ship_visuals()
+
+/// Turns the ship sprite to the bow and points and stretches the velocity arrow along the course.
+/datum/overmap/ship/proc/update_ship_visuals()
+	if(ship_image)
+		var/matrix/bow = matrix()
+		bow.Turn(bow_heading)
+		ship_image.transform = bow
+	if(velocity_arrow)
+		if(is_still())
+			velocity_arrow.alpha = 0
+		else
+			velocity_arrow.alpha = 255
+			var/matrix/arrow = matrix()
+			arrow.Scale(1, clamp(get_speed() / 3, 0.2, 4))
+			arrow.Turn(get_course())
+			velocity_arrow.transform = arrow
+	update_zone_arrow()
+
+/// Points the green arrow towards the safe zone, or hides it when the game mode gives no direction.
+/datum/overmap/ship/proc/update_zone_arrow(datum/game_mode/mode = SSticker?.mode)
+	var/list/guide = mode?.zone_guide(src)
+	if(!guide)
+		if(zone_arrow)
+			zone_arrow.alpha = 0
+		return
+	if(!zone_arrow)
+		zone_arrow = new
+		zone_arrow.icon_state = "movement_vector"
+		zone_arrow.color = "#3dff6e"
+		zone_arrow.layer = (ship_image ? ship_image.layer : layer) + 0.02
+		token?.vis_contents |= zone_arrow
+	zone_arrow.alpha = guide["danger"] ? 255 : 170
+	var/matrix/arrow = matrix()
+	arrow.Scale(1.6, clamp(guide["distance"] / 3, 0.8, 2.5))
+	arrow.Turn(guide["angle"])
+	zone_arrow.transform = arrow
+
+/// Leaves a fading mark of the wake every few ticks while moving.
+/datum/overmap/ship/proc/update_trail()
+	if(!token || HAS_TRAIT(src, TRAIT_CLOAKED))
+		return
+	if(trail_cooldown-- > 0)
+		return
+	trail_cooldown = 4
+	var/obj/effect/overmap_trail/mark
+	if(length(trails) >= 3)
+		mark = trails[length(trails)]
+		trails -= mark
+		mark.forceMove(token.loc)
+	else
+		mark = new(token.loc)
+	mark.pixel_w = round(pixel_offset_x)
+	mark.pixel_z = round(pixel_offset_y)
+	var/matrix/bow = matrix()
+	bow.Turn(bow_heading)
+	mark.transform = bow
+	trails.Insert(1, mark)
+	var/fade = 200
+	for(var/obj/effect/overmap_trail/old_mark as anything in trails)
+		old_mark.alpha = fade
+		fade = round(fade / 2)
+
+/datum/overmap/ship/proc/clear_trails()
+	QDEL_LIST(trails)
 
 /datum/overmap/ship/alter_token_appearance()
-	var/direction = get_heading()
-	var/speed = get_speed()
-	if(legacy_rendering_switch)
-		if(direction)
-			token_icon_state = moving_icon_state
-			token.dir = direction
-		else
-			token_icon_state = stationary_icon_state
-	else
-		token_icon_state = stationary_icon_state
-		if(direction)
-			token.dir = direction
-
+	token_icon_state = stationary_icon_state
 	var/cloaked = HAS_TRAIT(src, TRAIT_CLOAKED)
 	if(!cloaked)
 		..() // no need to update while invisible
 		token.color = current_overmap.primary_structure_color
-
 	current_overmap.post_edit_token_state(src)
-	if(!legacy_rendering_switch)
-		token.cut_overlays()
-		if(direction)
-			token.add_overlay("dir_moving")
-		else if(!cloaked)
-			token.add_overlay("dir_idle")
-		if(speed)
-			token.add_overlay("speed_[clamp(round(speed,1),0,10)]")
 
 /datum/overmap/ship/activate_cloak()
 	. = ..()
+	clear_trails()
 	animate(token, 0.8 SECONDS, alpha = 0, color = (HAS_TRAIT(src, TRAIT_BLUESPACE_SHIFT) ? COLOR_BLUE : COLOR_RED))
 	addtimer(CALLBACK(src, PROC_REF(after_activate_cloak)), 0.8 SECONDS)
 

@@ -85,6 +85,7 @@
 #include "ammo_stacks.dm"
 #include "atmospheres.dm"
 #include "autowiki.dm"
+#include "battle_royale.dm"
 #include "bespoke_id.dm"
 #include "binary_insert.dm"
 //#include "burn.dm"

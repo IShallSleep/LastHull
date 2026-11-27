@@ -124,16 +124,6 @@
 /// (For eample: restart votes will default to "no restart", map votes will default to their preferred map / default map)
 /datum/config_entry/flag/default_no_vote
 
-/datum/config_entry/number/vote_autotransfer_initial //length of time before the first autotransfer vote is called (deciseconds, default 2 hours)
-	config_entry_value = 72000
-	integer = FALSE
-	min_val = 0
-
-/datum/config_entry/number/vote_autotransfer_interval //length of time to wait before subsequent autotransfer votes (deciseconds, default 30 minutes)
-	config_entry_value = 18000
-	integer = FALSE
-	min_val = 0
-
 
 /datum/config_entry/flag/no_dead_vote	// dead people can't vote
 

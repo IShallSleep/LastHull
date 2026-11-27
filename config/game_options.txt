@@ -79,91 +79,78 @@ ALERT_DELTA The destruction of the sector is imminent. All local persons are ins
 
 
 
-## GAME MODES ###
+## BATTLE ROYALE ###
+## Battle royale is the only game mode. Ready players are split evenly into crews,
+## each crew gets a different ship from the pool below, and the last crew with a living member wins.
 
-## Uncomment to not send a roundstart intercept report. Gamemodes may override this.
-#NO_INTERCEPT_REPORT
+## Ships that can be picked for a round: one line per ship, the map file name without .dmm
+## (see _maps/configs). Each round picks a different ship for every crew.
+## Keep the pool to ships of similar size and strength so crews start on equal terms.
+BR_SHIP_POOL independent_atira
+BR_SHIP_POOL independent_falmouth
+BR_SHIP_POOL independent_firefly
+BR_SHIP_POOL independent_scarab
+BR_SHIP_POOL independent_sola
+BR_SHIP_POOL minutemen_puppis
+BR_SHIP_POOL ngr_derecho
+BR_SHIP_POOL srm_sojourner
+BR_SHIP_POOL warra_caracara
+BR_SHIP_POOL warra_magpie
 
-## Probablities for game modes chosen in 'secret' and 'random' modes.
-## Default probablity is 1, increase to make that mode more likely to be picked.
-## Set to 0 to disable that mode.
+## Fewest and most ships in a round. The round stays in the lobby until at least BR_MIN_SHIPS players are ready.
+BR_MIN_SHIPS 2
+BR_MAX_SHIPS 8
 
-PROBABILITY TRAITOR 5
-PROBABILITY TRAITORBRO 2
-PROBABILITY TRAITORCHAN 3
-PROBABILITY INTERNAL_AFFAIRS 3
-PROBABILITY NUCLEAR 2
-PROBABILITY CHANGELING 2
-PROBABILITY WIZARD 4
-PROBABILITY EXTENDED 1
-PROBABILITY SECRET_EXTENDED 1
-PROBABILITY CLOWNOPS 2
+## The overmap is one big sector of this side length (normal sectors are 20). 0 restores the normal
+## several sectors linked by jump points, and turns off the shrinking zone.
+BR_SECTOR_SIZE 40
 
-## You probably want to keep sandbox off by default for secret and random.
-PROBABILITY SANDBOX 0
+## The safe zone: it first shrinks BR_ZONE_START minutes after roundstart, then every BR_ZONE_INTERVAL minutes,
+## keeping BR_ZONE_SHRINK_PERCENT of its radius each time, down to BR_ZONE_MIN_RADIUS squares.
+## The next zone is announced BR_ZONE_WARNING minutes ahead. Outside it, a storm irradiates everything
+## and pelts ships with meteors, harder with each shrink.
+BR_ZONE_START 30
+BR_ZONE_INTERVAL 10
+BR_ZONE_WARNING 2
+BR_ZONE_SHRINK_PERCENT 70
+BR_ZONE_MIN_RADIUS 1
 
-## Percent weight reductions for three of the most recent modes
+## Points of interest in the big sector: how many planets and signals it has (0 = scale the normal count
+## by area), and the weight of weak energy signals (space ruins, the richest loot) as a % of normal.
+BR_SECTOR_PLANETS 14
+BR_SIGNAL_WEIGHT_PERCENT 25
 
-REPEATED_MODE_ADJUST 45 30 10
+## Planet stay timer: a ship docked at a planet has BR_PLANET_STAY minutes before a planetary storm
+## starts breaking its equipment and irradiating the crew on the surface. Leaving and coming back within
+## BR_PLANET_MEMORY minutes continues the old timer. BR_PLANET_STAY 0 disables it.
+BR_PLANET_STAY 15
+BR_PLANET_MEMORY 15
 
-## Toggles for continuous modes.
-## Modes that aren't continuous will end the instant all antagonists are dead.
+## Bot crews: ships crewed by armed NPCs that guard their ship. They are added until the round
+## has BR_FILL_CREWS crews, players included (one player alone gets 3 bot crews by default). 0 disables bots.
+BR_FILL_CREWS 4
+## NPCs on each bot ship.
+BR_BOT_CREW_SIZE 4
 
-CONTINUOUS TRAITOR
-CONTINUOUS TRAITORBRO
-CONTINUOUS TRAITORCHAN
-CONTINUOUS INTERNAL_AFFAIRS
-#CONTINUOUS NUCLEAR
-CONTINUOUS CHANGELING
-CONTINUOUS WIZARD
+## Crew size to aim for: ships = ready players / BR_TARGET_CREW, within the limits above.
+BR_TARGET_CREW 4
 
-##Note: do not toggle continuous off for these modes, as they have no antagonists and would thus end immediately!
+## Credits on every ship's account at roundstart.
+BR_STARTING_FUNDS 5000
 
-CONTINUOUS EXTENDED
-CONTINUOUS SECRET_EXTENDED
+## Minutes after roundstart before the first sensor sweep announces where every ship is.
+BR_GRACE_PERIOD 30
 
+## Minutes after roundstart during which new players can still join (they go to the smallest crew). 0 disables late joining.
+BR_LATEJOIN_WINDOW 15
 
-## Toggles for allowing midround antagonists (aka mulligan antagonists).
-## In modes that are continuous, if all antagonists should die then a new set of antagonists will be created.
+## Minutes between sensor sweeps. Each sweep shortens the next gap by BR_SWEEP_INTERVAL_STEP, down to BR_SWEEP_INTERVAL_MIN.
+BR_SWEEP_INTERVAL 15
+BR_SWEEP_INTERVAL_STEP 2
+BR_SWEEP_INTERVAL_MIN 3
 
-MIDROUND_ANTAG TRAITOR
-#MIDROUND_ANTAG TRAITORBRO
-MIDROUND_ANTAG TRAITORCHAN
-MIDROUND_ANTAG INTERNAL_AFFAIRS
-#MIDROUND_ANTAG  NUCLEAR
-MIDROUND_ANTAG CHANGELING
-MIDROUND_ANTAG WIZARD
-
-## Uncomment these for overrides of the minimum / maximum number of players in a round type.
-## If you set any of these occasionally check to see if you still need them as the modes
-## will still be actively rebalanced around the SUGGESTED populations, not your overrides.
-## Notes: For maximum number of players a value of -1 means no maximum. Setting minimums to
-## VERY low numbers (< 5) can lead to errors if the roundtypes were not designed for that.
-
-#MIN_POP TRAITOR 0
-#MAX_POP TRAITOR -1
-
-#MIN_POP TRAITORBRO 0
-#MAX_POP TRAITORBRO -1
-
-#MIN_POP TRAITORCHAN 15
-#MAX_POP TRAITORCHAN -1
-
-#MIN_POP DOUBLE_AGENTS 25
-#MAX_POP DOUBLE_AGENTS -1
-
-#MIN_POP NUCLEAR 0
-#MAX_POP NUCLEAR -1
-
-#MIN_POP CHANGELING 15
-#MAX_POP CHANGELING -1
-
-#MIN_POP WIZARD 20
-#MAX_POP WIZARD -1
-
-## Setting at least one mode to be playable at 0/1 players is required.
-#MIN_POP EXTENDED 0
-#MAX_POP EXTENDED -1
+## Minutes until the round ends anyway; the crew with the most living members wins, a tie is a draw. 0 disables the limit.
+BR_TIME_LIMIT 180
 
 
 ## Variables calculate how number of antagonists will scale to population.

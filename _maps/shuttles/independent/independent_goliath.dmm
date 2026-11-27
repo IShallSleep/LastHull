@@ -7188,7 +7188,6 @@
 /obj/effect/turf_decal/techfloor{
 	dir = 9
 	},
-/obj/machinery/computer/cargo,
 /turf/open/floor/plasteel/telecomms_floor,
 /area/ship/bridge)
 "PP" = (

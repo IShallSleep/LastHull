@@ -1134,9 +1134,6 @@
 /turf/open/floor/wood/walnut,
 /area/ship/crew/smoking)
 "iS" = (
-/obj/machinery/computer/cargo{
-	icon_state = "computer-middle"
-	},
 /turf/open/floor/plasteel/tech,
 /area/ship/bridge)
 "iY" = (

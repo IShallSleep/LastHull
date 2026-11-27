@@ -4058,7 +4058,6 @@
 /turf/closed/wall/mineral/titanium/nodiagonal,
 /area/ship/engineering)
 "ZY" = (
-/obj/machinery/computer/cargo,
 /obj/effect/turf_decal/borderfloor{
 	dir = 5
 	},

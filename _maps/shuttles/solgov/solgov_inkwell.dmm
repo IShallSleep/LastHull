@@ -2164,7 +2164,6 @@
 /turf/closed/wall/mineral/titanium,
 /area/ship/maintenance/starboard)
 "nO" = (
-/obj/machinery/computer/cargo/solgov,
 /turf/open/floor/wood/maple,
 /area/ship/bridge)
 "nR" = (

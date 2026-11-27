@@ -2421,10 +2421,6 @@
 /turf/open/floor/engine/hull/reinforced,
 /area/ship/external/dark)
 "DF" = (
-/obj/machinery/computer/cargo{
-	dir = 1;
-	icon_state = "computer-right"
-	},
 /obj/effect/turf_decal/corner/opaque/white,
 /obj/effect/turf_decal/corner/opaque/beige{
 	dir = 8

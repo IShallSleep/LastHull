@@ -1,0 +1,253 @@
+/// Deploys two battle royale crews, checks they start apart on equal terms, then kills one crew and checks the other wins.
+/datum/unit_test/battle_royale
+	var/datum/game_mode/battle_royale/mode
+
+/datum/unit_test/battle_royale/Run()
+	mode = new
+	var/list/pool = mode.get_ship_pool()
+	TEST_ASSERT(length(pool) >= 2, "ship pool needs at least two ships, has [length(pool)]")
+
+	var/list/keys = pool.Copy()
+	mode.teams += new /datum/br_team(pool[keys[1]])
+	mode.teams += new /datum/br_team(pool[keys[2]])
+	mode.choose_spawn_positions()
+
+	var/datum/br_team/team_a = mode.teams[1]
+	var/datum/br_team/team_b = mode.teams[2]
+	TEST_ASSERT_NOTNULL(team_a.spawn_position, "first team has no spawn position")
+	TEST_ASSERT_NOTNULL(team_b.spawn_position, "second team has no spawn position")
+	if(team_a.spawn_system == team_b.spawn_system)
+		TEST_ASSERT(team_a.spawn_position["x"] != team_b.spawn_position["x"] || team_a.spawn_position["y"] != team_b.spawn_position["y"], "both teams got the same overmap square")
+
+	mode.deploy_team(team_a, 1234)
+	mode.deploy_team(team_b, 1234)
+	TEST_ASSERT(!QDELETED(team_a.ship) && team_a.ship.shuttle_port, "first ship failed to spawn")
+	TEST_ASSERT(!QDELETED(team_b.ship) && team_b.ship.shuttle_port, "second ship failed to spawn")
+	TEST_ASSERT_EQUAL(team_a.ship.ship_account.account_balance, 1234, "first ship has the wrong starting funds")
+	TEST_ASSERT_EQUAL(team_b.ship.ship_account.account_balance, 1234, "second ship has the wrong starting funds")
+	TEST_ASSERT_NULL(team_a.ship.docked_to, "ships should start in open space, not docked")
+
+	var/datum/job/captain = mode.pick_job(team_a)
+	TEST_ASSERT_EQUAL(captain, team_a.ship.job_slots[1], "the first crew member should get the first job slot")
+
+	var/mob/living/carbon/human/crew_a = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/crew_b = allocate(/mob/living/carbon/human)
+	crew_a.mind_initialize()
+	crew_b.mind_initialize()
+	crew_a.ckey = "brtestcrewa"
+	crew_b.ckey = "brtestcrewb"
+	mode.admin_add_to_team(crew_a, team_a)
+	mode.admin_add_to_team(crew_b, team_b)
+
+	// Trade kit: no outposts, so crews trade through a deployable pad and an uplink.
+	TEST_ASSERT(!length(SSovermap.outposts), "battle royale should have no outposts")
+	TEST_ASSERT(length(get_trade_market().supply_packs), "the trade market has nothing for sale")
+	mode.give_trade_kit(crew_a, team_a)
+	mode.give_trade_kit(crew_b, team_b)
+	var/obj/item/trade_uplink/uplink_a = team_a.trade_uplink_ref?.resolve()
+	var/obj/item/trade_uplink/uplink_b = team_b.trade_uplink_ref?.resolve()
+	TEST_ASSERT_NOTNULL(uplink_a, "first crew got no trade uplink")
+	TEST_ASSERT_NOTNULL(uplink_b, "second crew got no trade uplink")
+	TEST_ASSERT(locate(/obj/item/storage/box/trade_kit) in crew_a.get_all_contents(), "first crew member got no trade kit")
+	TEST_ASSERT_EQUAL(uplink_a.ship, team_a.ship, "the uplink should charge its own ship")
+	TEST_ASSERT(uplink_a.ui_data(crew_a)["blockade"], "purchases should be disabled until the uplink is linked to a pad")
+	var/obj/machinery/trade_pad/pad = allocate(/obj/machinery/trade_pad)
+	uplink_a.link_pad(pad, crew_a)
+	TEST_ASSERT(!uplink_a.ui_data(crew_a)["blockade"], "purchases should work once the uplink is linked to a pad")
+	for(var/area/ship_area as anything in team_a.ship.shuttle_port.shuttle_areas)
+		TEST_ASSERT(!(locate(/obj/machinery/computer/cargo) in ship_area), "ships should not carry outpost communications consoles")
+
+	// Missions come from the sector board and are taken through the uplink; their equipment arrives on the pad.
+	var/datum/mission_board/board = get_mission_board()
+	TEST_ASSERT(length(board.missions), "the sector mission board offers no missions")
+	var/datum/mission/mission = (locate(/datum/mission/acquire) in board.missions) || board.missions[1]
+	uplink_a.mission_action(mission, crew_a)
+	TEST_ASSERT(mission.accepted && mission.servant == team_a.ship, "taking a mission through the uplink failed")
+	TEST_ASSERT(!(mission in board.missions), "a taken mission should leave the board")
+	for(var/atom/movable/equipment as anything in mission.bound_atoms)
+		TEST_ASSERT_EQUAL(get_turf(equipment), get_turf(pad), "mission equipment should arrive on the trade pad")
+	mission.give_up()
+
+	mode.deployed_at = world.time - 1 HOURS // past the late join window
+	mode.gamemode_ready = TRUE
+
+	mode.check_eliminations()
+	TEST_ASSERT(!mode.round_over, "round ended while both crews were alive")
+	TEST_ASSERT(mode.allow_ghost_role(crew_a, TRUE) == FALSE, "a crew member should not be allowed ghost roles")
+
+	crew_b.death()
+	mode.check_eliminations()
+	TEST_ASSERT(team_b.eliminated, "crew with no living members was not eliminated")
+	TEST_ASSERT(!QDELETED(uplink_b), "an eliminated crew's trade uplink should stay behind as loot")
+	TEST_ASSERT(mode.round_over, "round did not end with one crew left")
+	TEST_ASSERT_EQUAL(mode.winner, team_a, "the surviving crew should win")
+	TEST_ASSERT(findtext(mode.special_report(), team_a.name), "round end report does not name the winner")
+
+/datum/unit_test/battle_royale/Destroy()
+	for(var/datum/br_team/team as anything in mode?.teams)
+		if(!QDELETED(team.ship))
+			qdel(team.ship)
+	QDEL_NULL(mode)
+	return ..()
+
+/// One player crew against one bot crew: bots spawn armed on their ship, and the player wins once they are all dead.
+/datum/unit_test/battle_royale_bots
+	var/datum/game_mode/battle_royale/mode
+
+/datum/unit_test/battle_royale_bots/Run()
+	mode = new
+	var/list/pool = mode.get_ship_pool()
+	TEST_ASSERT(length(pool) >= 2, "ship pool needs at least two ships, has [length(pool)]")
+	TEST_ASSERT_EQUAL(mode.count_bot_crews(1, 12), CONFIG_GET(number/br_fill_crews) - 1, "a lone player should get bot crews up to BR_FILL_CREWS")
+
+	var/list/keys = pool.Copy()
+	var/datum/br_team/players = new(pool[keys[1]])
+	var/datum/br_team/bots = new(pool[keys[2]])
+	bots.is_bot = TRUE
+	bots.bot_faction = "br_bot_crew_test"
+	mode.teams += players
+	mode.teams += bots
+	mode.choose_spawn_positions()
+	mode.deploy_team(players, 0)
+	mode.deploy_team(bots, 0)
+	TEST_ASSERT(!QDELETED(bots.ship), "bot ship failed to spawn")
+
+	var/crew_size = CONFIG_GET(number/br_bot_crew_size)
+	TEST_ASSERT_EQUAL(length(bots.bot_refs), crew_size, "wrong number of bots spawned")
+	TEST_ASSERT_EQUAL(bots.count_alive(), crew_size, "bots should start alive")
+	for(var/datum/weakref/bot_ref as anything in bots.bot_refs)
+		var/mob/living/bot = bot_ref.resolve()
+		TEST_ASSERT(bot.faction ~= list("br_bot_crew_test"), "bot has the wrong faction")
+		var/area/bot_area = get_area(bot)
+		TEST_ASSERT(bot_area in bots.ship.shuttle_port.shuttle_areas, "bot spawned off its ship")
+
+	for(var/datum/weakref/turret_ref as anything in bots.ship.shuttle_port.turret_list)
+		var/obj/machinery/porta_turret/turret = turret_ref.resolve()
+		if(turret)
+			TEST_ASSERT(turret.faction ~= list("br_bot_crew_test"), "a bot ship's turret should share the bots' faction, or it shoots them")
+
+	var/mob/living/carbon/human/survivor = allocate(/mob/living/carbon/human)
+	survivor.mind_initialize()
+	survivor.ckey = "brtestsurvivor"
+	mode.admin_add_to_team(survivor, players)
+	mode.deployed_at = world.time - 1 HOURS
+	mode.gamemode_ready = TRUE
+
+	TEST_ASSERT(!bots.ship.allow_shipkey, "the helm of a bot ship should not hand out shipkeys")
+
+	// The storm's strike on a ship outside the zone: lightning, ion pulse and meteors must run cleanly.
+	mode.setup_zone()
+	if(mode.zone_system == players.ship.current_overmap)
+		mode.zone_stage = 3
+		mode.zone_radius = 0
+		mode.zone_center = list("x" = players.ship.x > 20 ? 1 : mode.zone_system.size, "y" = players.ship.y > 20 ? 1 : mode.zone_system.size)
+		TEST_ASSERT(mode.outside_zone(players.ship.x, players.ship.y), "test setup: the ship should be outside the zone")
+		var/list/guide = mode.zone_guide(players.ship)
+		TEST_ASSERT(guide && guide["danger"], "a ship in the storm got no direction to the safe zone")
+		var/expected_angle = SIMPLIFY_DEGREES(90 - arctan(mode.zone_center["x"] - players.ship.x, mode.zone_center["y"] - players.ship.y))
+		TEST_ASSERT(abs(guide["angle"] - expected_angle) < 15 || abs(guide["angle"] - expected_angle) > 345, "the safe zone arrow points the wrong way: [guide["angle"]], expected about [expected_angle]")
+		mode.update_zone_arrows()
+		TEST_ASSERT(players.ship.zone_arrow?.alpha, "the safe zone arrow is not shown")
+		mode.storm_hit_ship(players.ship)
+		mode.storm_ion_pulse(WEAKREF(players.ship))
+		mode.zone_system = null
+
+	// Planet stay timer: docking starts it, overstaying sets off the planetary storm, leaving banks the time.
+	var/datum/overmap/dynamic/planet
+	for(var/datum/overmap/dynamic/encounter in players.ship.current_overmap.dynamic_encounters)
+		if(!istype(encounter, /datum/overmap/dynamic/empty))
+			planet = encounter
+			break
+	TEST_ASSERT(planet, "the sector has no planets")
+	players.ship.docked_to = planet // pretend to dock, without loading the planet
+	mode.process_planet_stays()
+	TEST_ASSERT(!isnull(players.stay_started_at), "docking at a planet did not start the stay timer")
+	players.stay_started_at -= (CONFIG_GET(number/br_planet_stay) + 1) MINUTES
+	mode.process_planet_stays()
+	TEST_ASSERT(("storm" in players.stay_warned), "overstaying did not set off the planetary storm")
+	var/damaged = 0
+	for(var/area/ship_area as anything in players.ship.shuttle_port.shuttle_areas)
+		for(var/obj/machinery/machine in ship_area)
+			if(machine.atom_integrity < machine.max_integrity)
+				damaged++
+	TEST_ASSERT(damaged, "the planetary storm broke no equipment")
+	players.ship.docked_to = null
+	mode.process_planet_stays()
+	TEST_ASSERT(isnull(players.stay_started_at) && players.stay_banked > 0, "leaving the planet did not bank the stay time")
+
+	mode.check_eliminations()
+	TEST_ASSERT(!mode.round_over, "round ended while the bots were alive")
+
+	for(var/datum/weakref/bot_ref as anything in bots.bot_refs)
+		var/mob/living/bot = bot_ref.resolve()
+		bot?.death()
+	mode.check_eliminations()
+	TEST_ASSERT(bots.eliminated, "bot crew with every NPC dead was not eliminated")
+	TEST_ASSERT_EQUAL(mode.winner, players, "the player crew should win once the bots are dead")
+
+/datum/unit_test/battle_royale_bots/Destroy()
+	for(var/datum/br_team/team as anything in mode?.teams)
+		if(!QDELETED(team.ship))
+			qdel(team.ship)
+	QDEL_NULL(mode)
+	return ..()
+
+/// The safe zone starts over the whole sector, and each shrink keeps the next zone inside the last.
+/datum/unit_test/battle_royale_zone
+	var/datum/game_mode/battle_royale/mode
+
+/datum/unit_test/battle_royale_zone/Run()
+	TEST_ASSERT_EQUAL(length(SSovermap.wild_sectors), 1, "with BR_SECTOR_SIZE set the overmap should be a single sector")
+	var/datum/overmap_star_system/sector = SSovermap.wild_sectors[1]
+	TEST_ASSERT_EQUAL(sector.size, CONFIG_GET(number/br_sector_size), "the sector has the wrong size")
+
+	mode = new
+	mode.deployed_at = world.time
+	mode.setup_zone()
+	TEST_ASSERT_EQUAL(mode.zone_system, sector, "the zone should cover the sector")
+	TEST_ASSERT(!mode.outside_zone(1, 1) && !mode.outside_zone(sector.size, sector.size), "the first zone should cover the whole sector")
+
+	// The announced next zone is marked yellow, and the status lines report it.
+	mode.plan_next_zone(CONFIG_GET(number/br_zone_min_radius))
+	var/doomed = 0
+	for(var/turf/square as anything in mode.storm_turfs)
+		if(mode.storm_turfs[square] == GLOB.br_doomed_overlay)
+			doomed++
+	TEST_ASSERT(doomed, "the squares outside the next zone were not marked")
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human)
+	var/list/lines = mode.status_tab_lines(viewer)
+	TEST_ASSERT(("BATTLE ROYALE" in lines), "the Status tab has no battle royale block")
+	var/found_next = FALSE
+	for(var/line in lines)
+		if(findtext(line, "Next zone:"))
+			found_next = TRUE
+	TEST_ASSERT(found_next, "the Status tab does not show the announced next zone")
+	mode.next_zone_center = null // plan again below, stage by stage
+	mode.next_zone_radius = null
+
+	var/old_radius = mode.zone_radius
+	for(var/stage in 1 to 4)
+		var/list/old_center = mode.zone_center.Copy()
+		var/previous_radius = mode.zone_radius
+		mode.plan_next_zone(CONFIG_GET(number/br_zone_min_radius))
+		mode.shrink_zone()
+		TEST_ASSERT(mode.zone_radius < previous_radius, "the zone did not shrink at stage [stage]")
+		var/offset = max(abs(mode.zone_center["x"] - old_center["x"]), abs(mode.zone_center["y"] - old_center["y"]))
+		TEST_ASSERT(offset + mode.zone_radius <= previous_radius, "the zone at stage [stage] reaches outside the previous one")
+	TEST_ASSERT_EQUAL(mode.zone_stage, 4, "wrong zone stage")
+	TEST_ASSERT(mode.zone_radius < old_radius, "the zone never shrank")
+	TEST_ASSERT(length(mode.storm_turfs), "no overmap squares were tinted as storm")
+	var/corner_outside = mode.outside_zone(1, 1) || mode.outside_zone(sector.size, sector.size) || mode.outside_zone(1, sector.size) || mode.outside_zone(sector.size, 1)
+	TEST_ASSERT(corner_outside, "after four shrinks some corner of the sector should be in the storm")
+
+	// An admin pause holds the shrink back by the time paused.
+	var/shrink_at = mode.next_zone_shrink_at
+	mode.zone_paused_at = world.time - 1 MINUTES
+	mode.process_zone()
+	TEST_ASSERT_EQUAL(mode.next_zone_shrink_at, shrink_at, "a paused zone timer still moved")
+
+/datum/unit_test/battle_royale_zone/Destroy()
+	if(mode)
+		mode.clear_storm_turfs()
+		QDEL_NULL(mode)
+	return ..()

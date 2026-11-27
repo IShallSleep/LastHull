@@ -5132,10 +5132,6 @@
 /turf/open/floor/plasteel/patterned/brushed,
 /area/ship/crew/office/lobby)
 "Oq" = (
-/obj/machinery/computer/cargo{
-	icon_state = "computer-left";
-	dir = 4
-	},
 /obj/effect/turf_decal/techfloor{
 	dir = 4
 	},

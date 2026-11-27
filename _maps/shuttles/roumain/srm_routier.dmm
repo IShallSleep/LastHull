@@ -2099,9 +2099,6 @@
 /turf/open/floor/wood/walnut,
 /area/ship/roumain)
 "xp" = (
-/obj/machinery/computer/cargo/solgov{
-	dir = 8
-	},
 /turf/open/floor/plasteel/tech,
 /area/ship/bridge)
 "xB" = (

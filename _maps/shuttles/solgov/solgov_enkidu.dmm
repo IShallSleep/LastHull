@@ -1676,11 +1676,6 @@
 	dir = 8;
 	color = "#543C30"
 	},
-/obj/machinery/computer/cargo{
-	icon_state = "computer-left";
-	dir = 4;
-	pixel_x = -6
-	},
 /turf/open/floor/wood/walnut,
 /area/ship/bridge)
 "pA" = (

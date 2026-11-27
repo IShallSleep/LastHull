@@ -50,6 +50,8 @@
 	var/datum/faction/faction
 
 	///the list of dynamic planets that can spawn in this sector
+	/// Copy of dynamic_probabilities as first used, to refill it when a big sector uses every weight up.
+	var/list/base_dynamic_probabilities
 	var/list/dynamic_probabilities = list(
 		DYNAMIC_WORLD_LAVA = 40,
 		DYNAMIC_WORLD_ICE = 40,

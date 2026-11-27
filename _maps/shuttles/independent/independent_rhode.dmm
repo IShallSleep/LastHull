@@ -232,9 +232,6 @@
 	},
 /area/ship/cargo)
 "eo" = (
-/obj/machinery/computer/cargo/retro{
-	dir = 8
-	},
 /obj/effect/turf_decal/industrial/warning{
 	dir = 8
 	},

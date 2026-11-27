@@ -635,9 +635,6 @@
 	dir = 8
 	},
 /obj/structure/window/reinforced/spawner/west,
-/obj/machinery/computer/cargo{
-	dir = 4
-	},
 /turf/open/floor/carpet/blue,
 /area/ship/crew)
 "cV" = (

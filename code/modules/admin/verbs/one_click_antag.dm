@@ -187,7 +187,7 @@
 						return
 					spawn_location = temp_loc
 				else
-					spawn_location = SSovermap.outposts[1]
+					spawn_location = LAZYACCESS(SSovermap.outposts, 1)
 
 			if(!spawn_location)
 				var/datum/overmap_star_system/selected_system //the star system we are

@@ -1,36 +1,3 @@
-/client/proc/set_next_outpost()
-	set category = "Server"
-	set name = "Set Next Outpost Systems"
-
-	var/list/choices = list()
-	for(var/datum/overmap_star_system/potential_system as anything in subtypesof(/datum/overmap_star_system/safezone))
-		choices["[potential_system.name] - [potential_system.default_outpost_type.outpost_name]"] = potential_system
-
-	var/selected = tgui_input_list(usr, "Select the first outpost to use next round. Some systems may not be intended for regular play!", "Select Outpost", choices)
-	var/datum/overmap_star_system/safezone/first_chosen = choices[selected]
-	if(!first_chosen || !ispath(first_chosen, /datum/overmap_star_system/safezone))
-		return
-
-	choices -= selected
-
-	selected = tgui_input_list(usr, "Select the second outpost to use next round. Some systems may not be intended for regular play!", "Select Outpost", choices)
-	var/datum/overmap_star_system/safezone/second_chosen = choices[selected]
-	if(!second_chosen)
-		selected = pick(choices)
-		second_chosen = choices[selected]
-
-	if(!ispath(second_chosen, /datum/overmap_star_system/safezone))
-		return
-
-	log_admin("[key_name(usr)] is changing the outpost to [first_chosen.default_outpost_type.outpost_name] and [second_chosen.default_outpost_type.outpost_name]")
-
-	if(fexists(SAFEZONE_OVERRIDE_FILEPATH))
-		fdel(SAFEZONE_OVERRIDE_FILEPATH)
-	var/result = text2file("[first_chosen]:[second_chosen]", SAFEZONE_OVERRIDE_FILEPATH)
-
-	if(result)
-		message_admins("[key_name_admin(usr)] has set next round's outposts to [first_chosen.name] and [second_chosen.name]")
-
 /client/proc/set_next_wilderness()
 	set category = "Server"
 	set name = "Set Next Wilderness Systems"

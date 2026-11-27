@@ -11,6 +11,14 @@
 	. = ..()
 	if(!virtual_z)
 		return
+	// a scatter of background stars, from CeladonSS13
+	for(var/i in 1 to 3)
+		if(!prob(25))
+			continue
+		var/image/background_star = image('icons/turf/overmap.dmi', "[rand(1, 16)]")
+		background_star.pixel_x = rand(-16, 16)
+		background_star.pixel_y = rand(-16, 16)
+		overlays += background_star
 	var/datum/virtual_level/vlevel = get_virtual_level()
 	if(!vlevel.current_systen)
 		return

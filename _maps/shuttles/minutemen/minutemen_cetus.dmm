@@ -8097,10 +8097,6 @@
 /area/ship/crew/canteen)
 "Ui" = (
 /obj/structure/catwalk/over/plated_catwalk/dark,
-/obj/machinery/computer/cargo{
-	dir = 8;
-	layer = 2.88
-	},
 /obj/machinery/turretid/ship{
 	pixel_y = 35;
 	id = "typhon_grid";

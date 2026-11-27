@@ -853,9 +853,6 @@
 /turf/open/floor/grass/ship/smoothplasteel,
 /area/ship/hallway/port)
 "ix" = (
-/obj/machinery/computer/cargo{
-	dir = 1
-	},
 /obj/machinery/computer/helm/viewscreen/directional/south,
 /turf/open/floor/plasteel/patterned/ridged,
 /area/ship/cargo)

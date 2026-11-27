@@ -5,20 +5,21 @@
 	weight = 20
 	earliest_start = 5 MINUTES
 
-/datum/round_event_control/high_priority_bountyy/can_spawn_event(players_amt, gamemode)
-	if(!(length(SSovermap.outposts)))
+/datum/round_event_control/high_priority_bounty/can_spawn_event(players_amt, gamemode)
+	if(!length(SSovermap.outposts) && !GLOB.mission_board)
 		return FALSE
 	return ..()
 
 /datum/round_event/high_priority_bounty
 	var/datum/export/priority_bounty
+	/// Outpost announcing the bounty, or the sector mission board when there are no outposts (battle royale).
 	var/datum/overmap/outpost/target_outpost
 
 /datum/round_event/high_priority_bounty/announce()
 	priority_announce("[target_outpost.outpost_administrator] has issued a high-priority bounty. The value of [priority_bounty.unit_name] has been doubled.", "[target_outpost] Bounty Program", null, sender_override = "[target_outpost] Communications")
 
 /datum/round_event/high_priority_bounty/setup()
-	target_outpost = pick(SSovermap.outposts)
+	target_outpost = length(SSovermap.outposts) ? pick(SSovermap.outposts) : get_mission_board()
 	var/list/valid_targets = list()
 	for(var/datum/export/target as anything in GLOB.outpost_exports)
 		if(target.valid_event_target)

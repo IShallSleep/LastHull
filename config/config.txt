@@ -16,7 +16,7 @@ $include interviews.txt
 # There are various options which are hard-locked for security reasons.
 
 ## Server name: This appears at the top of the screen in-game and in the BYOND hub. Uncomment and replace 'Shiptest' with the name of your choice.
-# SERVERNAME Shiptest
+SERVERNAME Last Hull
 
 ## Server SQL name: This is the name used to identify the server to the SQL DB, distinct from SERVERNAME as it must be at most 32 characters.
 # SERVERSQLNAME shiptest
@@ -190,12 +190,6 @@ VOTE_DELAY 6000
 
 ## time period (deciseconds) which voting session will last (default 1 minute)
 VOTE_PERIOD 1800
-
-## autovote initial delay (deciseconds) before first automatic transfer vote call (default 120 minutes)
-VOTE_AUTOTRANSFER_INITIAL 72000
-
-##autovote delay (deciseconds) before sequential automatic transfer votes are called (default 30 minutes)
-VOTE_AUTOTRANSFER_INTERVAL 18000
 
 ## prevents dead players from voting or starting votes
 # NO_DEAD_VOTE

@@ -1262,9 +1262,6 @@
 /area/ship/security)
 "gs" = (
 /obj/effect/turf_decal/techfloor,
-/obj/machinery/computer/cargo{
-	dir = 1
-	},
 /turf/open/floor/plasteel/telecomms_floor,
 /area/ship/bridge/cool)
 "gw" = (

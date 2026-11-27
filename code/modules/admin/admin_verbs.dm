@@ -38,6 +38,7 @@ GLOBAL_PROTECT(admin_verbs_admin)
 	/datum/admins/proc/show_lag_switch_panel,
 	/datum/verbs/menu/Admin/verb/playerpanel,
 	/client/proc/game_panel,			/*game panel, allows to change game-mode etc*/
+	/client/proc/battle_royale_panel,	/*timers, crews and round controls of the battle royale*/
 	/client/proc/check_ai_laws,			/*shows AI and borg laws*/
 	/datum/admins/proc/toggleooc,		/*toggles ooc on/off for everyone*/
 	/datum/admins/proc/toggleooclocal,	/*toggles looc on/off for everyone*/
@@ -153,7 +154,6 @@ GLOBAL_PROTECT(admin_verbs_server)
 	/client/proc/cmd_admin_delete,		/*delete an instance/object/mob/etc*/
 	/client/proc/cmd_debug_del_all,
 	/client/proc/toggle_random_events,
-	/client/proc/set_next_outpost,
 	/client/proc/set_next_wilderness,
 	/client/proc/panicbunker,
 	/client/proc/toggle_interviews,

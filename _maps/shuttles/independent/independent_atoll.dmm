@@ -3044,9 +3044,6 @@
 	pixel_x = -20;
 	pixel_y = -8
 	},
-/obj/machinery/computer/cargo{
-	dir = 4
-	},
 /obj/structure/extinguisher_cabinet/directional/west{
 	pixel_y = 4
 	},

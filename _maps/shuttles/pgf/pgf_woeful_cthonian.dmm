@@ -407,9 +407,6 @@
 /turf/open/floor/plasteel/sepia,
 /area/ship/crew/dorm)
 "dV" = (
-/obj/machinery/computer/cargo{
-	dir = 1
-	},
 /obj/effect/turf_decal/trimline/opaque/green/filled/corner{
 	dir = 4
 	},
@@ -1340,10 +1337,6 @@
 "lZ" = (
 /obj/effect/turf_decal/techfloor{
 	dir = 4
-	},
-/obj/machinery/computer/cargo{
-	dir = 8;
-	layer = 2.94
 	},
 /obj/item/radio/intercom/table{
 	pixel_y = 19;

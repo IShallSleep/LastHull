@@ -93,12 +93,7 @@
 /datum/overmap/star/proc/gen_star_name()
 	return "[pick(GLOB.star_names)] [pick(GLOB.greek_letters)]"
 
-/datum/overmap/star/alter_token_appearance()
-	. = ..()
-	if(!custom_color)
-		token.add_atom_colour(current_overmap.hazard_primary_color, FIXED_COLOUR_PRIORITY)
-		return
-	token.add_atom_colour(get_rand_spectral_color(spectral_type, color_vary), FIXED_COLOUR_PRIORITY)
+// The CeladonSS13 star sprites carry their own colours, so stars are no longer tinted by spectral type or by the system.
 
 /datum/overmap/star/proc/get_rand_spectral_color(base_spec, vary_amt = 0)
 	var/adj_spec = base_spec + LERP(-vary_amt, vary_amt, rand())
@@ -122,7 +117,7 @@
 */
 
 /datum/overmap/star/dwarf
-	token_icon_state = "star_new"
+	token_icon_state = "dwarf" // overmap art from CeladonSS13
 	desc = "A red dwarf. Smallest and most numerous of the main-sequence stars, some red dwarves boast trillion-year lifespans; none have yet died of old age."
 	interference_power = 10
 	spectral_type = STAR_M
@@ -134,12 +129,13 @@
 	eventspawn_cooldown_max = (30 SECONDS)
 
 /datum/overmap/star/dwarf/orange
+	token_icon_state = "dwarf-orange" // overmap art from CeladonSS13
 	desc = "One of the main sequence stars, this orange dwarf star emits a steady glow, as it has for billions of years."
 	spectral_type = STAR_K
 	color_vary = 0.25
 
 /datum/overmap/star/dwarf/brown
-	token_icon_state = "giant"
+	token_icon_state = "dwarf-brown" // overmap art from CeladonSS13
 	desc = "Clocking in at only several dozen septillion tons, this body is much lighter than true stars. " +\
 				"Known as a \"brown dwarf\", it is unable to sustain hydrogen fusion, and is warmed by deuterium fusion instead."
 	spectral_type = STAR_T
@@ -156,6 +152,7 @@
 	)
 
 /datum/overmap/star/dwarf/white
+	token_icon_state = "dwarf-white" // overmap art from CeladonSS13
 	desc = "The incredibly dense corpse of a former star. Still white-hot, it slowly radiates its remaining heat into space."
 	spectral_type = STAR_B
 	color_vary = 1
@@ -181,7 +178,7 @@
 */
 
 /datum/overmap/star/medium
-	token_icon_state = "star2"
+	token_icon_state = "medium" // overmap art from CeladonSS13
 	desc = "A yellow main-sequence star. Deep beneath the surface, its core churns violently in fusion, so dense as to be utterly impenetrable to light or sound." // or Say It Ain't So
 	spectral_type = STAR_G
 	color_vary = 0.25
@@ -196,18 +193,22 @@
 	current_overmap.post_edit_token_state(src)
 
 /datum/overmap/star/medium/blue
+	token_icon_state = "medium-blue" // overmap art from CeladonSS13
 	desc = "A young, blue, massive main-sequence star. The reactions at its core are so intense as to whip the entire star into convection waves."
 	spectral_type = STAR_B
 
 /datum/overmap/star/medium/bluewhite
+	token_icon_state = "medium-bluewhite" // overmap art from CeladonSS13
 	desc = "This main-sequence star is young and large; it burns hot and fast. Though not as blindingly bright as a giant, its glare is still harsh."
 	spectral_type = STAR_A
 
 /datum/overmap/star/medium/white
+	token_icon_state = "medium-white" // overmap art from CeladonSS13
 	desc = "A bright white main-sequence star, with a surface temperature of 6,000 to 7,000 Kelvin. The core is much, much hotter."
 	spectral_type = STAR_F
 
 /datum/overmap/star/medium/orange
+	token_icon_state = "medium-orange" // overmap art from CeladonSS13
 	desc = "One of the main sequence stars, this orange dwarf star emits a steady glow, as it has for billions of years."
 	spectral_type = STAR_K
 
@@ -216,7 +217,7 @@
 */
 
 /datum/overmap/star/giant
-	token_icon_state = "star3"
+	token_icon_state = "giant" // overmap art from CeladonSS13
 	desc = "A blue giant star. Though massive and incredibly hot, it can only sustain its intense luminosity for so long."
 	spectral_type = STAR_B
 	color_vary = 1
@@ -231,6 +232,7 @@
 	current_overmap.post_edit_token_state(src)
 
 /datum/overmap/star/giant/yellow
+	token_icon_state = "giant-yellow" // overmap art from CeladonSS13
 	desc = "Like many other yellow giants, this dying star \"pulsates\" as its brightness fluctuates rhythmically."
 	spectral_type = STAR_G
 	color_vary = 0.25
@@ -244,6 +246,7 @@
 	animate(color = get_rand_spectral_color(STAR_G - 0.5, 0.125), time = half_duration, easing = SINE_EASING)
 
 /datum/overmap/star/giant/red
+	token_icon_state = "giant-red" // overmap art from CeladonSS13
 	desc = "Huge and imposing, this red giant has exhausted the hydrogen within its core, and has expanded and brightened as a result. It has begun to die."
 	spectral_type = STAR_M
 
@@ -304,7 +307,7 @@
 	name = "black hole"
 	desc = "An incredibly dense astral body, so massive even light cannot escape its gravitational pull past the event horizon."
 	interference_power = 60
-	token_icon_state = "accretiondisk"
+	token_icon_state = "blackhole" // overmap art from CeladonSS13
 	spectral_type = STAR_K
 	color_vary = 1
 

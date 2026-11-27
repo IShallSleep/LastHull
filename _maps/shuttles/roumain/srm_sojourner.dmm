@@ -5389,7 +5389,6 @@
 /obj/effect/turf_decal/box/red/corners{
 	dir = 8
 	},
-/obj/machinery/computer/cargo/solgov,
 /obj/machinery/computer/security/telescreen/directional/north,
 /turf/open/floor/plasteel/tech,
 /area/ship/bridge)

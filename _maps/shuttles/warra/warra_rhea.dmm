@@ -537,9 +537,6 @@
 /turf/closed/wall/mineral/titanium,
 /area/ship/crew/toilet/two)
 "by" = (
-/obj/machinery/computer/cargo{
-	dir = 4
-	},
 /obj/effect/turf_decal/siding/thinplating/dark{
 	dir = 6
 	},

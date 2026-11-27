@@ -33,6 +33,22 @@ export const HelmConsole = (_props, context) => {
           {!!data.docked && (
             <div className="NoticeBox">Ship docked to: {data.docked}</div>
           )}
+          {!!data.modeStatus && (
+            <div
+              className={
+                'NoticeBox' +
+                (data.modeStatus.danger
+                  ? ' NoticeBox--type--danger'
+                  : data.modeStatus.warning
+                    ? ' NoticeBox--type--warning'
+                    : ' NoticeBox--type--info')
+              }
+            >
+              {data.modeStatus.lines.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
+            </div>
+          )}
         </div>
         <ByondUi
           className="HelmConsole__map"
@@ -262,6 +278,7 @@ const ShipContent = (_props, context) => {
     burnPercentage,
     speed,
     heading,
+    course,
     sector,
     eta,
     x,
@@ -288,9 +305,8 @@ const ShipContent = (_props, context) => {
               Gm/s
             </ProgressBar>
           </LabeledList.Item>
-          <LabeledList.Item label="Heading">
-            <AnimatedNumber value={heading} />
-          </LabeledList.Item>
+          <LabeledList.Item label="Heading">{heading}°</LabeledList.Item>
+          <LabeledList.Item label="Course">{course}°</LabeledList.Item>
           <LabeledList.Item label="Position">
             X
             <AnimatedNumber value={x} />
@@ -391,6 +407,7 @@ const ShipControlContent = (_props, context) => {
     burnPercentage,
     speed,
     estThrust,
+    rotating,
   } = data;
   let flyable = !data.docking && !data.docked;
 
@@ -572,6 +589,29 @@ const ShipControlContent = (_props, context) => {
                       dir: DIRECTIONS.southeast,
                     })
                   }
+                />
+              </Table.Cell>
+            </Table.Row>
+            <Table.Row height={1}>
+              <Table.Cell width={1}>
+                <Button
+                  tooltip="Turn to port"
+                  icon="undo"
+                  mb={1}
+                  color={rotating === -1 && 'good'}
+                  disabled={!flyable}
+                  onClick={() => act('rotate_left')}
+                />
+              </Table.Cell>
+              <Table.Cell width={1} />
+              <Table.Cell width={1}>
+                <Button
+                  tooltip="Turn to starboard"
+                  icon="redo"
+                  mb={1}
+                  color={rotating === 1 && 'good'}
+                  disabled={!flyable}
+                  onClick={() => act('rotate_right')}
                 />
               </Table.Cell>
             </Table.Row>

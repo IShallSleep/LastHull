@@ -43,7 +43,7 @@
 /datum/mission/drill/New(datum/overmap/outpost/_outpost)
 	var/datum/overmap_star_system/mission_system = _outpost.get_mission_sector()
 	for(var/datum/overmap/dynamic/location in mission_system.dynamic_encounters)
-		if(location.planet.vein_type)
+		if(location.planet?.vein_type) // the planet type can still be unset
 			available_planets += location.planet.type
 			available_planets[location.planet.type] = location.planet.vein_type
 

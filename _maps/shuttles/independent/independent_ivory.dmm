@@ -2621,10 +2621,6 @@
 /turf/open/floor/plasteel/mono/dark,
 /area/ship/engineering)
 "Lr" = (
-/obj/machinery/computer/cargo{
-	icon_state = "computer-right";
-	dir = 8
-	},
 /obj/structure/railing{
 	dir = 4
 	},

@@ -1954,9 +1954,6 @@
 /turf/template_noop,
 /area/template_noop)
 "Pg" = (
-/obj/machinery/computer/cargo/retro{
-	dir = 8
-	},
 /obj/effect/turf_decal/industrial/warning{
 	dir = 8
 	},

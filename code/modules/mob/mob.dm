@@ -953,6 +953,9 @@
 /mob/proc/get_status_tab_items()
 	. = list("") //we want to offset unique stuff from standard stuff
 	SEND_SIGNAL(src, COMSIG_MOB_GET_STATUS_TAB_ITEMS, .)
+	var/list/mode_lines = SSticker.mode?.status_tab_lines(src)
+	if(length(mode_lines))
+		. += mode_lines
 
 /// Gets all relevant proc holders for the browser statpenl
 /mob/proc/get_proc_holders()
