@@ -39,6 +39,8 @@
 	var/accepted = FALSE
 	/// if this mission is 'high priority'. It will not cycled away during mission board clear
 	var/high_priority = FALSE
+	/// If TRUE the board's cycling never drops this mission, without the other effects of high priority.
+	var/keep_on_board = FALSE
 	/// The outpost that issued this mission. Passed in New().
 	var/datum/overmap/outpost/source_outpost
 	/// The ship that accepted this mission. Passed in accept().

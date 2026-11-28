@@ -7,31 +7,45 @@
  * crew member alive when it was posted, once the target crew is out of the round, to whoever holds the contract then.
  * A dead crew's uplink still holds its contracts, so whoever loots it can turn them in.
  *
- * Bounties are high priority missions: the board's cycling never drops them, and a ship holds one at a time.
+ * The board's cycling never drops a bounty, and a ship holds one bounty at a time. That limit is separate from
+ * the one on high priority event missions, so the two don't block each other.
  */
 
 /datum/mission/br_bounty
 	name = "Bounty"
 	weight = 0
-	high_priority = TRUE
+	keep_on_board = TRUE
 	val_mod_range = 0
 	/// The crew the bounty is on.
 	var/datum/br_team/target
+	/// The mode that posted it.
+	var/datum/game_mode/battle_royale/mode
 
-/datum/mission/br_bounty/New(datum/mission_board/board, datum/br_team/_target, reward)
+/datum/mission/br_bounty/New(datum/mission_board/board, datum/br_team/_target, reward, datum/game_mode/battle_royale/_mode)
 	target = _target
-	value = reward
+	mode = _mode
 	author = "The Sector Contract Exchange"
 	name = "Bounty: [target.name]"
-	desc = "Wipe out the crew of [target.name][target.is_bot ? " (an NPC crew)" : ""]. Paid in full once every one of them is out of the round, to whichever crew holds this contract then. Last seen: [target.describe_location()]."
-	return ..(board)
+	// A cloaked crew's position stays hidden: the bounty only says what a sensor sweep would.
+	var/cloaked = !QDELETED(target.ship) && HAS_TRAIT(target.ship, TRAIT_CLOAKED)
+	desc = "Wipe out the crew of [target.name][target.is_bot ? " (an NPC crew)" : ""]. Paid in full once every one of them is out of the round, to whichever crew holds this contract then. Last seen: [cloaked ? "no signal (cloaked)" : target.describe_location()]."
+	. = ..(board)
+	value = reward // set after the base constructor, which rounds values to 50
 
 /datum/mission/br_bounty/Destroy()
+	mode?.bounties -= src
+	mode = null
 	target = null
 	return ..()
 
-/datum/mission/br_bounty/can_accept(datum/overmap/ship/controlled/ship)
-	return target && ship != target.ship
+/datum/mission/br_bounty/accept_refusal(datum/overmap/ship/controlled/ship, mob/user)
+	if(!target)
+		return "The target of this bounty is gone."
+	if(ship == target.ship || (user?.ckey && (user.ckey in target.member_ckeys)))
+		return "You can't take a bounty on your own crew."
+	for(var/datum/mission/br_bounty/held in ship.missions)
+		return "Your ship already holds a bounty."
+	return null
 
 /datum/mission/br_bounty/can_complete()
 	return !failed && target?.eliminated
@@ -41,9 +55,9 @@
 		return "target lost"
 	return target.eliminated ? "crew eliminated: turn it in" : "[target.count_alive()] of them alive"
 
-/// Whether this ship may take the mission. Missions are open to everyone by default.
-/datum/mission/proc/can_accept(datum/overmap/ship/controlled/ship)
-	return TRUE
+/// Why this ship (and the player taking it) may not take the mission, or null if it may.
+/datum/mission/proc/accept_refusal(datum/overmap/ship/controlled/ship, mob/user)
+	return null
 
 /datum/game_mode/battle_royale
 	/// Bounties posted this round, open or taken.
@@ -73,17 +87,21 @@
 	for(var/datum/br_team/team as anything in shuffle(teams.Copy()))
 		if(team.eliminated || QDELETED(team.ship))
 			continue
-		alive_crews++
 		var/alive = team.count_alive()
 		if(alive > most_alive && !bounty_on(team))
 			target = team
 			most_alive = alive
-	// A bounty needs someone to hunt it.
-	if(open >= max_open || alive_crews < 2 || !target)
+	if(open >= max_open || !target)
+		return
+	// A bounty needs a player crew other than the target to hunt it: bots never take contracts.
+	for(var/datum/br_team/team as anything in teams)
+		if(team != target && !team.is_bot && !team.eliminated && !QDELETED(team.ship))
+			alive_crews++
+	if(!alive_crews)
 		return
 	var/reward = CONFIG_GET(number/br_bounty_reward) + CONFIG_GET(number/br_bounty_per_head) * most_alive
 	var/datum/mission_board/board = get_mission_board()
-	var/datum/mission/br_bounty/bounty = new(board, target, reward)
+	var/datum/mission/br_bounty/bounty = new(board, target, reward, src)
 	if(QDELETED(bounty))
 		return
 	LAZYADD(board.missions, bounty)

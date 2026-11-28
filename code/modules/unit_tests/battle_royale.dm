@@ -230,14 +230,15 @@
 	var/datum/mission/br_bounty/bounty = mode.bounty_on(bots)
 	TEST_ASSERT(bounty, "no bounty was posted on the crew with the most people alive")
 	TEST_ASSERT((bounty in get_mission_board().missions), "the bounty is not on the sector board")
-	TEST_ASSERT(!bounty.can_accept(bots.ship), "a crew could take the bounty on itself")
-	TEST_ASSERT(bounty.can_accept(players.ship), "another crew could not take the bounty")
-	mode.post_bounty() // the next bounty goes to another crew, never a second one on the same crew
-	var/on_bots = 0
-	for(var/datum/mission/br_bounty/posted as anything in mode.bounties)
-		if(posted.target == bots)
-			on_bots++
-	TEST_ASSERT_EQUAL(on_bots, 1, "a second bounty was posted on the same crew")
+	TEST_ASSERT(bounty.accept_refusal(bots.ship), "a crew could take the bounty on itself")
+	TEST_ASSERT(!bounty.accept_refusal(players.ship), "another crew could not take the bounty")
+	mode.post_bounty()
+	TEST_ASSERT_EQUAL(length(mode.bounties), 1, "a bounty was posted on the only player crew, which nobody but bots could hunt")
+	// A target can't take its own bounty through someone else's uplink.
+	var/datum/mission/br_bounty/own_bounty = new(get_mission_board(), players, 1000, mode)
+	TEST_ASSERT(own_bounty.accept_refusal(bots.ship, survivor), "a target crew member could take the bounty on their own crew through another ship")
+	qdel(own_bounty)
+	TEST_ASSERT(!(own_bounty in mode.bounties), "a deleted bounty stayed in the mode's list")
 	bounty.accept(players.ship, get_turf(players.ship.shuttle_port))
 	TEST_ASSERT(!bounty.can_complete(), "the bounty could be turned in while the target was alive")
 	var/funds_before = players.ship.ship_account.account_balance
@@ -255,6 +256,8 @@
 	TEST_ASSERT(players.ship.ship_account.account_balance > funds_before, "turning in the bounty paid nothing (expected about [reward])")
 
 /datum/unit_test/battle_royale_bots/Destroy()
+	for(var/datum/mission/br_bounty/bounty as anything in mode?.bounties?.Copy())
+		qdel(bounty) // also takes it off the global board
 	for(var/datum/br_team/team as anything in mode?.teams)
 		if(!QDELETED(team.ship))
 			qdel(team.ship)

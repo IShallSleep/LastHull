@@ -57,7 +57,7 @@ GLOBAL_DATUM(mission_board, /datum/mission_board)
 /// Replaces the missions nobody took. Accepted and high priority missions stay.
 /datum/mission_board/proc/cycle_missions()
 	for(var/datum/mission/target_mission as anything in missions)
-		if(!target_mission.accepted && !target_mission.high_priority)
+		if(!target_mission.accepted && !target_mission.high_priority && !target_mission.keep_on_board)
 			LAZYREMOVE(missions, target_mission)
 			qdel(target_mission)
 	fill_missions()

@@ -377,8 +377,9 @@ GLOBAL_DATUM(trade_market, /datum/cargo_market/outpost)
 		if(mission.high_priority && ship.check_for_high_priority_mission())
 			to_chat(user, span_warning("Your ship already holds a priority contract or bounty."))
 			return FALSE
-		if(!mission.can_accept(ship))
-			to_chat(user, span_warning("Your ship can't take this contract."))
+		var/refusal = mission.accept_refusal(ship, user)
+		if(refusal)
+			to_chat(user, span_warning(refusal))
 			return FALSE
 		mission.accept(ship, get_turf(pad), pad)
 		return TRUE
