@@ -97,9 +97,7 @@ export const BattleRoyaleSectorMap = (_props, context) => {
             >
               {/* The storm: everything, with the safe zone cut out on top. */}
               <rect x={0} y={0} width={full} height={full} fill="#5a1220" />
-              {zone && (
-                <ZoneRect size={size} bounds={zone} fill="#11122b" />
-              )}
+              {zone && <ZoneRect size={size} bounds={zone} fill="#11122b" />}
               {/* Squares the next zone leaves out. */}
               {zone && next && (
                 <ZoneRect
@@ -180,7 +178,9 @@ export const BattleRoyaleSectorMap = (_props, context) => {
                   >
                     <circle cx={cx} cy={cy} r={CELL / 2} fill="transparent" />
                     <polygon
-                      points={`${cx},${cy - 6} ${cx - 5},${cy + 5} ${cx + 5},${cy + 5}`}
+                      points={`${cx},${cy - 6} ${cx - 5},${cy + 5} ${cx + 5},${
+                        cy + 5
+                      }`}
                       fill="#ff4d4d"
                     />
                     {(() => {
@@ -289,7 +289,9 @@ export const BattleRoyaleSectorMap = (_props, context) => {
               ? `Selected: ${selected.name}, X ${selected.x}, Y ${selected.y}`
               : 'Click a planet or ship to see its name and coordinates.'}
           </Box>
-          <Box color="label">North is up. The grid is drawn every 5 squares.</Box>
+          <Box color="label">
+            North is up. The grid is drawn every 5 squares.
+          </Box>
         </Section>
       </Window.Content>
     </Window>
