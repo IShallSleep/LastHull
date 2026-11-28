@@ -81,14 +81,19 @@
 	config_entry_value = 30
 	min_val = 0
 
-/// Minutes between safe zone shrinks.
+/// Minutes between the starts of the storm's advances.
 /datum/config_entry/number/br_zone_interval
 	config_entry_value = 10
 	min_val = 1
 
-/// Minutes of notice before each shrink, when the next zone is announced.
+/// Seconds between the storm's one-square steps while it closes in on the next zone. 0 closes in at once.
+/datum/config_entry/number/br_zone_step
+	config_entry_value = 5
+	min_val = 0
+
+/// Minutes of notice before the storm first moves, when the first zone is announced. Later zones are announced as soon as the storm stops.
 /datum/config_entry/number/br_zone_warning
-	config_entry_value = 2
+	config_entry_value = 5
 	min_val = 0
 
 /// Each shrink keeps this percentage of the zone's radius.
@@ -126,4 +131,9 @@
 /// Minutes after leaving a planet during which coming back to it continues the old timer instead of starting a new one.
 /datum/config_entry/number/br_planet_memory
 	config_entry_value = 15
+	min_val = 0
+
+/// Minutes the ships found by a sensor sweep stay on the sector map.
+/datum/config_entry/number/br_map_ship_time
+	config_entry_value = 3
 	min_val = 0

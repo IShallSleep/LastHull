@@ -105,13 +105,16 @@ BR_MAX_SHIPS 8
 ## several sectors linked by jump points, and turns off the shrinking zone.
 BR_SECTOR_SIZE 40
 
-## The safe zone: it first shrinks BR_ZONE_START minutes after roundstart, then every BR_ZONE_INTERVAL minutes,
-## keeping BR_ZONE_SHRINK_PERCENT of its radius each time, down to BR_ZONE_MIN_RADIUS squares.
-## The next zone is announced BR_ZONE_WARNING minutes ahead. Outside it, a storm irradiates everything
-## and pelts ships with meteors, harder with each shrink.
+## The safe zone: the storm first moves BR_ZONE_START minutes after roundstart, then every BR_ZONE_INTERVAL
+## minutes. Each time it creeps one square every BR_ZONE_STEP seconds (0 = at once) until the zone keeps
+## BR_ZONE_SHRINK_PERCENT of its size, down to a square of radius BR_ZONE_MIN_RADIUS.
+## The next zone is always shown ahead (green frame, yellow squares): the first one BR_ZONE_WARNING minutes
+## before the storm moves, every later one as soon as the storm stops. Outside the zone the storm strikes
+## ships with lightning, ion pulses and meteors, and a burning storm front sweeps planets.
 BR_ZONE_START 30
 BR_ZONE_INTERVAL 10
-BR_ZONE_WARNING 2
+BR_ZONE_STEP 5
+BR_ZONE_WARNING 5
 BR_ZONE_SHRINK_PERCENT 70
 BR_ZONE_MIN_RADIUS 1
 
@@ -125,6 +128,9 @@ BR_SIGNAL_WEIGHT_PERCENT 25
 ## BR_PLANET_MEMORY minutes continues the old timer. BR_PLANET_STAY 0 disables it.
 BR_PLANET_STAY 15
 BR_PLANET_MEMORY 15
+
+## Minutes the ships found by a sensor sweep stay on the Sector Map. Cloaked ships are never found.
+BR_MAP_SHIP_TIME 3
 
 ## Bot crews: ships crewed by armed NPCs that guard their ship. They are added until the round
 ## has BR_FILL_CREWS crews, players included (one player alone gets 3 bot crews by default). 0 disables bots.

@@ -47,6 +47,8 @@
 	/// What the last sweep found, one line per ship, and when.
 	var/list/last_sweep_lines
 	var/last_sweep_at
+	/// Ships the last sweep found, for the sector map: list(list("name", "x", "y")). Cloaked ships are not found.
+	var/list/last_sweep_ships = list()
 	/// TRUE once the late join warning has been sent.
 	var/latejoin_closed_announced = FALSE
 	/// world.time of the last elimination check.
@@ -379,6 +381,7 @@
 
 	process_zone()
 	process_planet_stays()
+	process_planet_weather()
 
 	if(!sweep_warned && world.time >= next_sweep_at - 1 MINUTES)
 		sweep_warned = TRUE
@@ -443,15 +446,22 @@
 /datum/game_mode/battle_royale/proc/sensor_sweep()
 	sweep_count++
 	var/list/lines = list()
+	last_sweep_ships = list()
 	for(var/datum/br_team/team as anything in teams)
 		if(team.eliminated)
 			continue
+		if(!QDELETED(team.ship) && HAS_TRAIT(team.ship, TRAIT_CLOAKED))
+			lines += "<b>[team.name]</b>: no signal (cloaked)"
+			continue
 		lines += "<b>[team.name]</b>: [team.describe_location()]"
+		var/list/position = team.get_position()
+		if(position && team.ship.current_overmap == zone_system)
+			last_sweep_ships += list(list("name" = team.name, "x" = position[1], "y" = position[2]))
 	last_sweep_lines = list()
 	for(var/line in lines)
 		last_sweep_lines += replacetext(replacetext(line, "<b>", ""), "</b>", "")
 	last_sweep_at = world.time
-	priority_announce("Long-range sensor sweep #[sweep_count] complete. The position of every surviving ship has been broadcast. The positions stay in the Status tab until the next sweep.", "Sensor Sweep", 'sound/ai/attention.ogg', sender_override = "Sector Sensor Network")
+	priority_announce("Long-range sensor sweep #[sweep_count] complete. The position of every surviving uncloaked ship has been broadcast. They stay in the Status tab until the next sweep, and on the Sector Map for [CONFIG_GET(number/br_map_ship_time)] minute\s.", "Sensor Sweep", 'sound/ai/attention.ogg', sender_override = "Sector Sensor Network")
 	to_chat(world, span_boldannounce("Sensor sweep #[sweep_count]:<br>[jointext(lines, "<br>")]"))
 
 	sweep_warned = FALSE

@@ -2,7 +2,7 @@
  * What players and admins can see and do about the round.
  *
  * Players: a roundstart briefing window, a Battle Royale block in the Status tab (timers, the last sweep, the zone and
- * where you stand against it), a storm notice on the helm console, and the Round Status verb in the OOC tab.
+ * where you stand against it), and the Round Status verb in the OOC tab.
  * Admins: the Battle Royale Panel (Admin.Game) to see every crew and push the round's timers around.
  */
 
@@ -49,14 +49,15 @@
 	if(zone_system)
 		. += list(list("title" = "Storm", "lines" = list(
 			"The whole [zone_system.size]x[zone_system.size] sector is safe for the first [CONFIG_GET(number/br_zone_start)] minutes.",
-			"Then the safe zone shrinks every [CONFIG_GET(number/br_zone_interval)] minutes, to [CONFIG_GET(number/br_zone_shrink_percent)]% of its size.",
-			"Each new zone is announced [CONFIG_GET(number/br_zone_warning)] minutes ahead and marked yellow on the overmap. The storm is red.",
-			"In the storm, radiation hits everyone and meteors hit ships, harder with every shrink.",
+			"Then every [CONFIG_GET(number/br_zone_interval)] minutes the storm closes in: it creeps one square every [CONFIG_GET(number/br_zone_step)] seconds, until the zone is [CONFIG_GET(number/br_zone_shrink_percent)]% of its size.",
+			"The next zone is always shown ahead: a green frame on the overmap, with the squares it leaves out tinted yellow. The storm is red.",
+			"The first zone is announced [CONFIG_GET(number/br_zone_warning)] minutes before the storm moves, every later one as soon as the storm stops.",
+			"In the storm, lightning, ion pulses and meteors hit ships, and a burning storm front sweeps planets (shelter indoors). It gets harder with every stage. Green chevrons by your ship point to safety.",
 		)))
 	if(CONFIG_GET(number/br_planet_stay))
 		. += list(list("title" = "Planets", "lines" = list(
 			"Once your ship docks at a planet or signal, you have [CONFIG_GET(number/br_planet_stay)] minutes there.",
-			"Then a planetary storm sets in: it breaks your ship's equipment and irradiates the crew on the surface until you leave.",
+			"Then a planetary storm sets in: it breaks your ship's equipment, and a burning storm front sweeps the surface, until you leave.",
 			"Warnings come 5 minutes and 1 minute ahead. Coming back to the same planet soon after continues the old timer.",
 		)))
 	. += list(list("title" = "Trade and boarding", "lines" = list(
@@ -70,7 +71,7 @@
 		)))
 	. += list(list("title" = "Where to look", "lines" = list(
 		"Status tab: every timer, the last sweep, the zone and your position against it.",
-		"The helm console shows the storm and the planet timer above the map.",
+		"The Sector map button on the helm console shows the whole sector: planets, the zone, and ships found by the last sweep.",
 		"OOC tab: Round Briefing reopens this window, Round Status prints the timers to chat.",
 	)))
 
@@ -139,17 +140,19 @@
 	if(!zone_system)
 		return
 	if(zone_closed())
-		. += "Safe zone: [describe_zone(zone_center, zone_radius)] (final)"
+		. += "Safe zone: [describe_zone(zone_bounds)] (final)"
 	else if(!zone_stage)
 		. += "Safe zone: the whole sector"
 	else
-		. += "Safe zone: [describe_zone(zone_center, zone_radius)] (stage [zone_stage])"
+		. += "Safe zone: [describe_zone(zone_bounds)] (stage [zone_stage])"
 	if(zone_paused_at)
-		. += "Storm timer: paused by the admins"
-	else if(next_zone_center)
-		. += "Next zone: [describe_zone(next_zone_center, next_zone_radius)], storm closes in [br_countdown(next_zone_shrink_at)]"
+		. += "Storm: paused by the admins"
+	if(zone_closing)
+		. += "STORM CLOSING IN: one square every [round(zone_step_time / 10)]s, stops at [describe_zone(next_zone_bounds)]"
+	else if(next_zone_bounds)
+		. += "Next zone: [describe_zone(next_zone_bounds)] (green frame), storm moves in [br_countdown(next_zone_shrink_at)]"
 	else if(!zone_closed())
-		. += "Next zone announced in [br_countdown(next_zone_announce_at())] (shrinks in [br_countdown(next_zone_shrink_at)])"
+		. += "Next zone announced in [br_countdown(next_zone_announce_at())] (storm moves in [br_countdown(next_zone_shrink_at)])"
 	if(!storm_enabled)
 		. += "Storm damage: off (admins)"
 	if(position)
@@ -195,28 +198,6 @@
 	if(limit_at)
 		. += "Time limit in [br_countdown(limit_at)]"
 
-/// Storm and sweep notice on a ship's helm console.
-/datum/game_mode/battle_royale/helm_status(datum/overmap/ship/controlled/ship)
-	if(!deployed_at || round_over || QDELETED(ship))
-		return null
-	var/list/position = ship.current_overmap == zone_system ? br_overmap_position(ship) : null
-	var/list/lines = zone_status_lines(position, "Ship")
-	lines += "Next sensor sweep in [br_countdown(next_sweep_at)]"
-	var/planet_storm = FALSE
-	for(var/datum/br_team/team as anything in teams)
-		if(team.ship != ship)
-			continue
-		var/planet_line = planet_status_line(team)
-		if(planet_line)
-			lines += planet_line
-			var/storm_at = planet_storm_at(team)
-			planet_storm = storm_at && world.time >= storm_at
-	return list(
-		"lines" = lines,
-		"danger" = !!(planet_storm || (position && outside_zone(position[1], position[2]))),
-		"warning" = !!(position && outside_next_zone(position[1], position[2])),
-	)
-
 /// The round's state in chat, for anyone.
 /client/verb/battle_royale_status()
 	set name = "Round Status"
@@ -257,7 +238,8 @@
 	if(zone_system)
 		dat += "<b>Storm:</b><br>[jointext(zone_status_lines(null), "<br>")]<br>"
 		dat += "[admin_link("Announce next zone now", "zone_announce")] "
-		dat += "[admin_link("Shrink now", "zone_now")] "
+		dat += "[admin_link("Start closing in", "zone_move")] "
+		dat += "[admin_link("Close in at once", "zone_now")] "
 		dat += "[admin_link("+5 min", "zone_delay")] "
 		dat += "[admin_link(zone_paused_at ? "Resume timer" : "Pause timer", "zone_pause")] "
 		dat += "[admin_link(storm_enabled ? "Disable storm damage" : "Enable storm damage", "storm_toggle")]<br><br>"
@@ -315,26 +297,38 @@
 				time_limit_bonus += 10 MINUTES
 				done = "extended the time limit by 10 minutes"
 		if("zone_announce")
-			if(zone_system && !next_zone_center && !zone_closed())
+			if(zone_system && !next_zone_bounds && !zone_closing && !zone_closed())
 				next_zone_shrink_at = world.time + CONFIG_GET(number/br_zone_warning) MINUTES
-				plan_next_zone(CONFIG_GET(number/br_zone_min_radius))
+				plan_next_zone()
 				done = "announced the next zone early"
+		if("zone_move")
+			if(zone_system && !zone_closing && !zone_closed())
+				if(!next_zone_bounds)
+					plan_next_zone()
+				start_closing()
+				done = "started the storm closing in"
 		if("zone_now")
 			if(zone_system && !zone_closed())
-				if(!next_zone_center)
-					plan_next_zone(CONFIG_GET(number/br_zone_min_radius))
-				shrink_zone()
-				done = "shrank the zone immediately"
+				if(!next_zone_bounds)
+					plan_next_zone()
+				if(!zone_closing)
+					zone_stage++
+				finish_closing()
+				done = "closed the storm in at once"
 		if("zone_delay")
 			if(zone_system)
 				next_zone_shrink_at += 5 MINUTES
-				if(next_zone_center)
-					priority_announce("The storm has slowed: the safe zone now shrinks in [br_countdown(next_zone_shrink_at)].", "Storm", 'sound/misc/notice1.ogg', sender_override = "Sector Sensor Network")
+				if(zone_closing)
+					next_zone_step_at += 5 MINUTES
+				if(next_zone_bounds)
+					priority_announce("The storm has slowed: it [zone_closing ? "holds still for 5 minutes" : "starts closing in in [br_countdown(next_zone_shrink_at)]"].", "Storm", 'sound/misc/notice1.ogg', sender_override = "Sector Sensor Network")
 				done = "delayed the zone by 5 minutes"
 		if("zone_pause")
 			if(zone_system)
 				if(zone_paused_at)
 					next_zone_shrink_at += world.time - zone_paused_at
+					if(zone_closing)
+						next_zone_step_at += world.time - zone_paused_at
 					zone_paused_at = null
 					done = "resumed the zone timer"
 				else

@@ -139,17 +139,45 @@
 	mode.setup_zone()
 	if(mode.zone_system == players.ship.current_overmap)
 		mode.zone_stage = 3
-		mode.zone_radius = 0
-		mode.zone_center = list("x" = players.ship.x > 20 ? 1 : mode.zone_system.size, "y" = players.ship.y > 20 ? 1 : mode.zone_system.size)
+		var/corner_x = players.ship.x > 20 ? 1 : mode.zone_system.size
+		var/corner_y = players.ship.y > 20 ? 1 : mode.zone_system.size
+		mode.zone_bounds = list(corner_x, corner_x, corner_y, corner_y)
 		TEST_ASSERT(mode.outside_zone(players.ship.x, players.ship.y), "test setup: the ship should be outside the zone")
 		var/list/guide = mode.zone_guide(players.ship)
 		TEST_ASSERT(guide && guide["danger"], "a ship in the storm got no direction to the safe zone")
-		var/expected_angle = SIMPLIFY_DEGREES(90 - arctan(mode.zone_center["x"] - players.ship.x, mode.zone_center["y"] - players.ship.y))
+		var/expected_angle = SIMPLIFY_DEGREES(90 - arctan(corner_x - players.ship.x, corner_y - players.ship.y))
 		TEST_ASSERT(abs(guide["angle"] - expected_angle) < 15 || abs(guide["angle"] - expected_angle) > 345, "the safe zone arrow points the wrong way: [guide["angle"]], expected about [expected_angle]")
 		mode.update_zone_arrows()
 		TEST_ASSERT(players.ship.zone_arrow?.alpha, "the safe zone arrow is not shown")
 		mode.storm_hit_ship(players.ship)
 		mode.storm_ion_pulse(WEAKREF(players.ship))
+		mode.process_planet_weather() // must not runtime; unloaded planets get no storm front
+
+		// No hiding from the storm: a ship docked at a place outside the zone is in it, and people get discharges indoors.
+		var/datum/overmap/dynamic/storm_planet
+		for(var/datum/overmap/dynamic/encounter in mode.zone_system.dynamic_encounters)
+			if(!istype(encounter, /datum/overmap/dynamic/empty) && mode.outside_zone(encounter.x, encounter.y))
+				storm_planet = encounter
+				break
+		if(storm_planet)
+			var/datum/overmap/old_dock = players.ship.docked_to
+			players.ship.docked_to = storm_planet // pretend to dock, without loading the planet
+			TEST_ASSERT(mode.ship_in_storm(players.ship), "a ship docked at a place outside the zone escapes the storm")
+			players.ship.docked_to = old_dock
+		mode.storm_discharge(survivor, 10) // must not runtime
+
+		// The sector map: planets, the zone, and the ships of the last sweep.
+		mode.sensor_sweep()
+		var/datum/br_sector_map/sector_map = new(mode)
+		var/list/map_data = sector_map.ui_data(survivor)
+		TEST_ASSERT_EQUAL(map_data["size"], mode.zone_system.size, "the sector map has the wrong size")
+		TEST_ASSERT(length(map_data["planets"]), "the sector map shows no planets")
+		var/found_ship = FALSE
+		for(var/list/ship_entry as anything in map_data["ships"])
+			if(ship_entry["name"] == players.name)
+				found_ship = TRUE
+		TEST_ASSERT(found_ship, "the sector map does not show the ships of the last sweep")
+		qdel(sector_map)
 		mode.zone_system = null
 
 	// Planet stay timer: docking starts it, overstaying sets off the planetary storm, leaving banks the time.
@@ -207,13 +235,19 @@
 	TEST_ASSERT_EQUAL(mode.zone_system, sector, "the zone should cover the sector")
 	TEST_ASSERT(!mode.outside_zone(1, 1) && !mode.outside_zone(sector.size, sector.size), "the first zone should cover the whole sector")
 
-	// The announced next zone is marked yellow, and the status lines report it.
-	mode.plan_next_zone(CONFIG_GET(number/br_zone_min_radius))
+	// The next zone is marked ahead: yellow squares outside it, a green frame on its edge, and the Status tab says where.
+	mode.plan_next_zone()
+	TEST_ASSERT(mode.next_zone_bounds, "no next zone was planned")
 	var/doomed = 0
+	var/framed = 0
 	for(var/turf/square as anything in mode.storm_turfs)
-		if(mode.storm_turfs[square] == GLOB.br_doomed_overlay)
+		var/key = mode.storm_turfs[square]
+		if(findtextEx(key, "D", 1, 2))
 			doomed++
-	TEST_ASSERT(doomed, "the squares outside the next zone were not marked")
+		if(findtextEx(key, "N"))
+			framed++
+	TEST_ASSERT(doomed, "the squares outside the next zone were not marked yellow")
+	TEST_ASSERT_EQUAL(framed, mode.next_zone_bounds[2] - mode.next_zone_bounds[1] + 1, "the next zone's north frame should span its width")
 	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human)
 	var/list/lines = mode.status_tab_lines(viewer)
 	TEST_ASSERT(("BATTLE ROYALE" in lines), "the Status tab has no battle royale block")
@@ -221,30 +255,40 @@
 	for(var/line in lines)
 		if(findtext(line, "Next zone:"))
 			found_next = TRUE
-	TEST_ASSERT(found_next, "the Status tab does not show the announced next zone")
-	mode.next_zone_center = null // plan again below, stage by stage
-	mode.next_zone_radius = null
+	TEST_ASSERT(found_next, "the Status tab does not show the next zone")
 
-	var/old_radius = mode.zone_radius
+	var/first_width = mode.zone_bounds[2] - mode.zone_bounds[1]
 	for(var/stage in 1 to 4)
-		var/list/old_center = mode.zone_center.Copy()
-		var/previous_radius = mode.zone_radius
-		mode.plan_next_zone(CONFIG_GET(number/br_zone_min_radius))
-		mode.shrink_zone()
-		TEST_ASSERT(mode.zone_radius < previous_radius, "the zone did not shrink at stage [stage]")
-		var/offset = max(abs(mode.zone_center["x"] - old_center["x"]), abs(mode.zone_center["y"] - old_center["y"]))
-		TEST_ASSERT(offset + mode.zone_radius <= previous_radius, "the zone at stage [stage] reaches outside the previous one")
+		if(!mode.next_zone_bounds)
+			mode.plan_next_zone()
+		var/list/before = mode.zone_bounds.Copy()
+		var/list/target = mode.next_zone_bounds.Copy()
+		TEST_ASSERT(target[1] >= before[1] && target[2] <= before[2] && target[3] >= before[3] && target[4] <= before[4], "the next zone at stage [stage] reaches outside the current one")
+		mode.start_closing()
+		TEST_ASSERT(mode.zone_closing, "the storm did not start closing in at stage [stage]")
+		// The storm creeps: each step moves every side by one square at most.
+		var/steps = 0
+		while(mode.zone_closing && steps < 100)
+			var/list/last = mode.zone_bounds.Copy()
+			mode.step_zone()
+			steps++
+			for(var/side in 1 to 4)
+				TEST_ASSERT(abs(mode.zone_bounds[side] - last[side]) <= 1, "the storm jumped more than a square at stage [stage]")
+		TEST_ASSERT(!mode.zone_closing, "the storm never reached the next zone at stage [stage]")
+		TEST_ASSERT(mode.zone_bounds ~= target, "the storm stopped short of the next zone at stage [stage]")
+		TEST_ASSERT(mode.zone_bounds[2] - mode.zone_bounds[1] < before[2] - before[1], "the zone did not shrink at stage [stage]")
 	TEST_ASSERT_EQUAL(mode.zone_stage, 4, "wrong zone stage")
-	TEST_ASSERT(mode.zone_radius < old_radius, "the zone never shrank")
-	TEST_ASSERT(length(mode.storm_turfs), "no overmap squares were tinted as storm")
+	TEST_ASSERT(mode.zone_bounds[2] - mode.zone_bounds[1] < first_width, "the zone never shrank")
+	TEST_ASSERT(mode.next_zone_bounds, "the zone after a finished stage should be announced at once")
 	var/corner_outside = mode.outside_zone(1, 1) || mode.outside_zone(sector.size, sector.size) || mode.outside_zone(1, sector.size) || mode.outside_zone(sector.size, 1)
-	TEST_ASSERT(corner_outside, "after four shrinks some corner of the sector should be in the storm")
+	TEST_ASSERT(corner_outside, "after four stages some corner of the sector should be in the storm")
 
-	// An admin pause holds the shrink back by the time paused.
+	// An admin pause holds the storm back.
 	var/shrink_at = mode.next_zone_shrink_at
 	mode.zone_paused_at = world.time - 1 MINUTES
 	mode.process_zone()
 	TEST_ASSERT_EQUAL(mode.next_zone_shrink_at, shrink_at, "a paused zone timer still moved")
+	TEST_ASSERT(!mode.zone_closing, "a paused storm started closing in")
 
 /datum/unit_test/battle_royale_zone/Destroy()
 	if(mode)

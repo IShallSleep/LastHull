@@ -71,7 +71,7 @@
 	var/obj/effect/overmap_ship_visual/ship_image
 	///The arrow on the token showing the velocity
 	var/obj/effect/overmap_ship_visual/velocity_arrow
-	/// Green arrow towards the safe zone, shown while the game mode says the ship should head there.
+	/// Green chevrons by the ship pointing to the safe zone, shown while the game mode says the ship should head there.
 	var/obj/effect/overmap_ship_visual/zone_arrow
 	///The marks of the ship's wake, newest first
 	var/list/obj/effect/overmap_trail/trails = list()
@@ -358,7 +358,8 @@
 			velocity_arrow.transform = arrow
 	update_zone_arrow()
 
-/// Points the green arrow towards the safe zone, or hides it when the game mode gives no direction.
+/// Turns the green chevrons around the ship towards the safe zone, or hides them when the game mode gives no direction.
+/// They are a different shape from the velocity arrow, so the two can't be mixed up.
 /datum/overmap/ship/proc/update_zone_arrow(datum/game_mode/mode = SSticker?.mode)
 	var/list/guide = mode?.zone_guide(src)
 	if(!guide)
@@ -367,13 +368,13 @@
 		return
 	if(!zone_arrow)
 		zone_arrow = new
-		zone_arrow.icon_state = "movement_vector"
+		zone_arrow.icon = 'icons/misc/br_zone_arrow.dmi'
+		zone_arrow.icon_state = "zone_chevron"
 		zone_arrow.color = "#3dff6e"
 		zone_arrow.layer = (ship_image ? ship_image.layer : layer) + 0.02
 		token?.vis_contents |= zone_arrow
-	zone_arrow.alpha = guide["danger"] ? 255 : 170
+	zone_arrow.alpha = guide["danger"] ? 255 : 150
 	var/matrix/arrow = matrix()
-	arrow.Scale(1.6, clamp(guide["distance"] / 3, 0.8, 2.5))
 	arrow.Turn(guide["angle"])
 	zone_arrow.transform = arrow
 

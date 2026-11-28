@@ -15,9 +15,11 @@ Sooner or later the crews have to meet. Only one ship flies home: the last hull 
   and the ships spawn as far from each other as possible. The last crew with a living member wins.
 - **One big sector.** The round takes place in a single 40×40 sector with no jump points. Ships fly freely on the
   overmap, with inertia, a bow heading and turning.
-- **Shrinking storm.** The safe zone shrinks in stages. Each new zone is announced a few minutes ahead and marked on
-  the overmap. Outside it, lightning, ion pulses, meteors and radiation tear ships apart, harder with every stage.
-  A green arrow on the overmap points the way back to safety.
+- **Shrinking storm.** The safe zone shrinks in stages. The next zone is always framed on the overmap ahead of time,
+  and the storm creeps towards it square by square. Outside the zone, lightning, ion pulses and meteors tear ships
+  apart and a burning storm front sweeps planets, harder with every stage. Green chevrons point back to safety.
+- **Sector map.** One window shows the whole sector: planets, the storm, the next zone, your ship, and for a few
+  minutes after a sensor sweep, every uncloaked ship it found.
 - **Sensor sweeps.** After a grace period every surviving ship's position is broadcast, more and more often.
 - **Planet timer.** A crew can't camp one planet. After 15 minutes docked, a planetary storm starts breaking the
   ship's equipment until it leaves.

@@ -33,22 +33,6 @@ export const HelmConsole = (_props, context) => {
           {!!data.docked && (
             <div className="NoticeBox">Ship docked to: {data.docked}</div>
           )}
-          {!!data.modeStatus && (
-            <div
-              className={
-                'NoticeBox' +
-                (data.modeStatus.danger
-                  ? ' NoticeBox--type--danger'
-                  : data.modeStatus.warning
-                    ? ' NoticeBox--type--warning'
-                    : ' NoticeBox--type--info')
-              }
-            >
-              {data.modeStatus.lines.map((line) => (
-                <div key={line}>{line}</div>
-              ))}
-            </div>
-          )}
         </div>
         <ByondUi
           className="HelmConsole__map"
@@ -264,6 +248,15 @@ const SharedContent = (_props, context) => {
           )}
         </LabeledList>
       </Section>
+      {!!data.hasSectorMap && (
+        <Button
+          fluid
+          icon="map"
+          content="Sector map"
+          textAlign="center"
+          onClick={() => act('sector_map')}
+        />
+      )}
     </>
   );
 };

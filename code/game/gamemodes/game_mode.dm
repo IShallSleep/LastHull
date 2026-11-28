@@ -133,9 +133,14 @@
 /datum/game_mode/proc/zone_guide(datum/overmap/ship/ship)
 	return null
 
-/// Notice shown on a ship's helm console: list("lines" = list(text), "danger" = bool, "warning" = bool), or null.
-/datum/game_mode/proc/helm_status(datum/overmap/ship/controlled/ship)
-	return null
+/// TRUE if the mode has a sector map to show.
+/datum/game_mode/proc/has_sector_map()
+	return FALSE
+
+/// Opens the mode's sector map for a mob.
+/datum/game_mode/proc/open_sector_map(mob/user)
+	return
+
 
 ///Handles late-join antag assignments
 /datum/game_mode/proc/make_antag_chance(mob/living/carbon/human/character)

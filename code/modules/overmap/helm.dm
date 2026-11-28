@@ -258,7 +258,7 @@
 	.["course"] = current_ship.get_course() // where the ship is travelling
 	.["rotating"] = current_ship.rotating
 	.["sector"] = current_overmap.name
-	.["modeStatus"] = SSticker.mode?.helm_status(current_ship)
+	.["hasSectorMap"] = !!SSticker.mode?.has_sector_map()
 	.["speed"] = current_ship.get_speed()
 	.["eta"] = current_ship.get_eta()
 	.["estThrust"] = current_ship.est_thrust
@@ -337,6 +337,9 @@
 	. = ..()
 	if(.)
 		return
+	if(action == "sector_map") // works for viewers and locked helms too: it shows nothing secret
+		SSticker.mode?.open_sector_map(usr)
+		return TRUE
 	if(viewer)
 		return
 	if(!current_ship)
