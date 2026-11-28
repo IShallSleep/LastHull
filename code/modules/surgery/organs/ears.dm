@@ -288,7 +288,7 @@
 
 /obj/item/organ/ears/cybernetic/emp_act(severity)
 	. = ..()
-	if(. & EMP_PROTECT_SELF)
+	if(. & EMP_PROTECT_SELF || !owner) // nothing to affect outside a body
 		return
 	switch(severity)
 		if(1)
@@ -316,7 +316,7 @@
 
 /obj/item/organ/ears/robot/emp_act(severity)
 	. = ..()
-	if(. & EMP_PROTECT_SELF)
+	if(. & EMP_PROTECT_SELF || !owner) // nothing to affect outside a body
 		return
 	switch(severity)
 		if(1)

@@ -35,18 +35,32 @@
 	if(!space)
 		space = new(list("x" = x, "y" = y), current_overmap)
 
-	// The target is caught first, so it can't slip away while we close in.
+	// The target is caught first, so it can't slip away while we close in. If the grapple fails, it gets its
+	// speed and heading back, and is let go.
+	var/old_speed_x = target.speed_x
+	var/old_speed_y = target.speed_y
+	var/old_heading = target.burn_direction
 	target.adjust_speed(-target.speed_x, -target.speed_y)
 	target.change_heading(BURN_NONE)
 	var/target_result = target.Dock(space, force = TRUE)
 	if(target.docked_to != space)
+		target.adjust_speed(old_speed_x, old_speed_y)
+		target.change_heading(old_heading)
 		return "ERROR: Grapple failed: [target_result || "no room for [target] here"]."
 
+	var/our_speed_x = speed_x
+	var/our_speed_y = speed_y
+	var/our_heading = burn_direction
 	adjust_speed(-speed_x, -speed_y)
 	change_heading(BURN_NONE)
 	var/our_result = Dock(space)
 	if(!docking && docked_to != space)
-		return "ERROR: [target] is caught, but we could not close in: [our_result || "no room for us here"]."
+		target.Undock(force = TRUE)
+		target.adjust_speed(old_speed_x, old_speed_y)
+		target.change_heading(old_heading)
+		adjust_speed(our_speed_x, our_speed_y)
+		change_heading(our_heading)
+		return "ERROR: Grapple failed: we could not close in on [target]: [our_result || "no room for us here"]."
 
 	priority_announce("[name] has grappled your vessel and is closing in to board. Undock to break free.", "Grapple Alert", 'sound/misc/notice1.ogg', sender_override = target.name, zlevel = target.shuttle_port.virtual_z())
 	log_shuttle("[src] [REF(src)] GRAPPLED [target] [REF(target)] into [space] [REF(space)]")

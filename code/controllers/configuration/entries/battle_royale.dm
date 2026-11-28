@@ -137,3 +137,9 @@
 /datum/config_entry/number/br_map_ship_time
 	config_entry_value = 3
 	min_val = 0
+
+/// Most players in a crew picked in the lobby. 1 or less turns lobby crews off.
+/datum/config_entry/number/br_lobby_crew_max
+	config_entry_value = 4
+	integer = TRUE
+	min_val = 0

@@ -211,7 +211,7 @@
 
 /obj/item/organ/heart/cybernetic/emp_act(severity)
 	. = ..()
-	if(. & EMP_PROTECT_SELF)
+	if(. & EMP_PROTECT_SELF || !owner) // nothing to affect outside a body
 		return
 	if(world.time > severe_cooldown) //So we cant just spam emp to kill people.
 		owner.set_timed_status_effect(20 SECONDS, /datum/status_effect/dizziness, only_if_higher = TRUE)

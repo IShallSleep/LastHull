@@ -179,7 +179,7 @@
 
 /obj/item/organ/cyberimp/arm/emp_act(severity)
 	. = ..()
-	if(. & EMP_PROTECT_SELF)
+	if(. & EMP_PROTECT_SELF || !owner) // nothing to affect outside a body
 		return
 	if(prob(15/severity) && owner)
 		to_chat(owner, span_warning("[src] is hit by EMP!"))
@@ -188,7 +188,7 @@
 
 /obj/item/organ/cyberimp/arm/gun/emp_act(severity)
 	. = ..()
-	if(. & EMP_PROTECT_SELF)
+	if(. & EMP_PROTECT_SELF || !owner) // nothing to affect outside a body
 		return
 	if(prob(30/severity) && owner && !(organ_flags & ORGAN_FAILING))
 		Retract()

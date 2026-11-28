@@ -391,7 +391,7 @@ GLOBAL_LIST_INIT(br_frame_overlays, make_br_frame_overlays())
 
 /datum/game_mode/battle_royale/proc/storm_ion_pulse(datum/weakref/ship_ref)
 	var/datum/overmap/ship/controlled/ship = ship_ref.resolve()
-	if(QDELETED(ship) || !ship.shuttle_port || !ship_in_storm(ship))
+	if(!storm_enabled || QDELETED(ship) || !ship.shuttle_port || !ship_in_storm(ship))
 		return
 	var/list/turfs = list()
 	for(var/area/ship_area as anything in ship.shuttle_port.shuttle_areas)

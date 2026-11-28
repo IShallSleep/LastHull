@@ -141,6 +141,10 @@ BR_BOT_CREW_SIZE 4
 ## Crew size to aim for: ships = ready players / BR_TARGET_CREW, within the limits above.
 BR_TARGET_CREW 4
 
+## Players can form crews in the lobby before the round starts; each crew stays together on one ship.
+## Most players in such a crew (1 or less turns lobby crews off).
+BR_LOBBY_CREW_MAX 4
+
 ## Credits on every ship's account at roundstart.
 BR_STARTING_FUNDS 5000
 

@@ -50,6 +50,7 @@ INITIALIZE_IMMEDIATE(/mob/dead)
 	. += "Players: [SSticker.totalPlayers]"
 	if(client.holder)
 		. += "Players Ready: [SSticker.totalPlayersReady]"
+	. += br_lobby_status_lines()
 
 /mob/dead/proc/server_hop()
 	set category = "OOC"

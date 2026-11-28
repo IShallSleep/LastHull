@@ -115,7 +115,15 @@
 	var/list/pool = get_ship_pool()
 	if(!length(players))
 		return TRUE // nobody to play (unit tests, or an admin forcing the start): an empty round with no teams
+	var/list/ckeys = list()
+	for(var/mob/dead/new_player/player as anything in players)
+		ckeys += player.ckey
 	var/team_count = count_player_crews(length(players), length(pool))
+	// Every lobby crew gets a ship of its own, if there are ships enough...
+	team_count = max(team_count, min(count_lobby_crews(ckeys), CONFIG_GET(number/br_max_ships), length(pool)))
+	// ...but there are never more player ships than groups to put on them, or a ship would start empty and a premade
+	// would win unopposed. Bots fill the rest.
+	team_count = min(team_count, count_lobby_units(ckeys))
 	if(team_count < 1)
 		setup_error = "no ships available"
 		return FALSE
@@ -130,13 +138,8 @@
 		bot_team.bot_faction = "br_bot_crew_[i]"
 		teams += bot_team
 
-	// Deal players out like cards so crew sizes differ by at most one.
-	var/team_index = 1
-	for(var/mob/dead/new_player/player as anything in players)
-		var/datum/br_team/team = teams[team_index]
-		team.pending_ckeys += player.ckey
-		team_by_ckey[player.ckey] = team
-		team_index = team_index % team_count + 1
+	// Lobby crews stay together; everyone else evens out the crew sizes.
+	assign_crews(ckeys, team_count)
 
 	choose_spawn_positions()
 	return TRUE
@@ -218,42 +221,61 @@
 		INVOKE_ASYNC(src, PROC_REF(spawn_member), player, team)
 
 /// Picks the job a new member gets: the first slot (the captain) for the first member, then the roomiest crew job.
-/datum/game_mode/battle_royale/proc/pick_job(datum/br_team/team)
+/// Picks a job on the team's ship for the player: captain for the first member, then the crew job with the most
+/// open slots. Jobs the player can't take (job bans, account age) are skipped, so nobody is locked out of the round.
+/datum/game_mode/battle_royale/proc/pick_job(datum/br_team/team, mob/dead/new_player/player)
 	var/datum/overmap/ship/controlled/ship = team.ship
 	var/list/slots = ship.job_slots
 	if(!length(slots))
 		return null
-	var/datum/job/first = slots[1]
-	if(!length(team.members) && slots[first] > 0)
-		return first
 
-	var/datum/job/best
-	for(var/datum/job/job as anything in slots)
-		if(slots[job] <= 0 || job.officer)
-			continue
-		if(!best || slots[job] > slots[best])
-			best = job
-	if(best)
-		return best
-	for(var/datum/job/job as anything in slots)
-		if(slots[job] > 0)
-			return job
-
-	// Ship is full: open one more slot in its last crew job so nobody is left behind.
-	var/datum/job/extra = slots[length(slots)]
+	// Jobs in order of preference.
+	var/list/datum/job/ordered = list()
+	if(!length(team.members))
+		ordered += slots[1]
+	var/list/datum/job/crew_jobs = list()
 	for(var/datum/job/job as anything in slots)
 		if(!job.officer)
-			extra = job
-	slots[extra]++
-	return extra
+			crew_jobs += job
+	// Most open slots first.
+	var/list/datum/job/by_slots = list()
+	while(length(crew_jobs))
+		var/datum/job/most = crew_jobs[1]
+		for(var/datum/job/job as anything in crew_jobs)
+			if(slots[job] > slots[most])
+				most = job
+		by_slots += most
+		crew_jobs -= most
+	crew_jobs = by_slots
+	ordered |= crew_jobs
+	for(var/datum/job/job as anything in slots)
+		ordered |= job
+
+	for(var/datum/job/job as anything in ordered)
+		if(slots[job] > 0 && can_take_job(player, job, ship))
+			return job
+
+	// Ship is full: open one more slot in a crew job the player can take, so nobody is left behind.
+	for(var/datum/job/job as anything in (crew_jobs.Copy() + ordered))
+		slots[job]++
+		if(can_take_job(player, job, ship))
+			return job
+		slots[job]--
+	return null
+
+/// TRUE if the player may spawn as this job on the ship. Without a player (tests) every job is fine.
+/datum/game_mode/battle_royale/proc/can_take_job(mob/dead/new_player/player, datum/job/job, datum/overmap/ship/controlled/ship)
+	if(!player)
+		return TRUE
+	return player.IsJobUnavailable(job, ship, FALSE) == JOB_AVAILABLE
 
 /// Spawns a lobby player as a member of the team.
 /datum/game_mode/battle_royale/proc/spawn_member(mob/dead/new_player/player, datum/br_team/team)
 	if(QDELETED(player) || !player.client || team.eliminated || QDELETED(team.ship))
 		return FALSE
-	var/datum/job/job = pick_job(team)
+	var/datum/job/job = pick_job(team, player)
 	if(!job)
-		to_chat(player, span_danger("Your ship has no room for you. Please contact an admin."))
+		to_chat(player, span_danger("There is no job on your ship you can take (job bans or account age). Please contact an admin."))
 		return FALSE
 	var/ckey = player.ckey
 	if(!player.AttemptLateSpawn(job, team.ship, FALSE))
@@ -308,7 +330,7 @@
 		if(!latejoin_open())
 			to_chat(user, span_warning("Late joining has closed for this round. You can observe until the next one."))
 			return TRUE
-		team = get_smallest_team()
+		team = pick_latejoin_team(ckey)
 		if(!team)
 			to_chat(user, span_warning("No crew is left to join."))
 			return TRUE
@@ -357,11 +379,33 @@
 	for(var/datum/br_team/team as anything in teams)
 		if(team.eliminated || team.is_bot || QDELETED(team.ship))
 			continue
-		var/size = team.count_alive() + length(team.pending_ckeys)
+		var/size = team_size(team)
 		if(!smallest || size < smallest_size)
 			smallest = team
 			smallest_size = size
 	return smallest
+
+/// Living members plus players still waiting to spawn.
+/datum/game_mode/battle_royale/proc/team_size(datum/br_team/team)
+	return team.count_alive() + length(team.pending_ckeys)
+
+/// The team a late joiner goes to. A member of a lobby crew joins the crew's ship, but only while that doesn't make
+/// it the biggest: staying unready at roundstart and joining later can't stack a ship. The first of a crew to arrive
+/// picks the ship the rest of the crew follows.
+/datum/game_mode/battle_royale/proc/pick_latejoin_team(ckey)
+	var/datum/br_team/smallest = get_smallest_team()
+	var/datum/br_lobby_crew/lobby_crew = br_lobby_crew_of(ckey)
+	if(!lobby_crew)
+		return smallest
+	var/datum/br_team/crew_team = lobby_crew.team
+	if(crew_team && (crew_team.eliminated || crew_team.is_bot || QDELETED(crew_team.ship)))
+		crew_team = null
+	if(!crew_team)
+		lobby_crew.team = smallest
+		return smallest
+	if(smallest && team_size(crew_team) > team_size(smallest))
+		return smallest
+	return crew_team
 
 /datum/game_mode/battle_royale/process(seconds_per_tick)
 	if(!gamemode_ready || round_over)
@@ -426,7 +470,10 @@
 			finish(null, "Every crew was lost.")
 		return
 	if(length(alive) == 1)
-		finish(alive[1], "Last crew standing.")
+		var/datum/br_team/last_crew = alive[1]
+		if(!last_crew.count_alive())
+			return // only players still waiting to spawn: no winner until one of them is in the game
+		finish(last_crew, "Last crew standing.")
 	else if(!length(alive))
 		finish(null, "The last crews destroyed each other.")
 

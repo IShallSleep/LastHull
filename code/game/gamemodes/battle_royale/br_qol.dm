@@ -38,6 +38,7 @@
 	. = list()
 	. += list(list("title" = "Goal", "lines" = list(
 		"Every crew is hostile. The last crew with a living member wins.",
+		"Crews formed in the lobby before the start stay together on one ship.",
 		"Research, mine, salvage and land on planets as usual, and arm up for the fight.",
 		"Ghosting out or leaving your body counts as being out.",
 	)))
@@ -313,6 +314,7 @@
 					plan_next_zone()
 				if(!zone_closing)
 					zone_stage++
+					zone_closing_started_at = world.time // the next stage is timed from now
 				finish_closing()
 				done = "closed the storm in at once"
 		if("zone_delay")
@@ -336,7 +338,7 @@
 					done = "paused the zone timer"
 		if("storm_toggle")
 			storm_enabled = !storm_enabled
-			done = "[storm_enabled ? "enabled" : "disabled"] storm damage"
+			done = "[storm_enabled ? "enabled" : "disabled"] storm damage (the zone storm and the planet timer storm)"
 		if("jump")
 			if(team && !QDELETED(team.ship))
 				var/turf/target = get_turf(team.ship.shuttle_port)

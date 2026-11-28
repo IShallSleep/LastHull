@@ -182,17 +182,23 @@
 
 	// Planet stay timer: docking starts it, overstaying sets off the planetary storm, leaving banks the time.
 	var/datum/overmap/dynamic/planet
+	var/datum/overmap/dynamic/other_planet
 	for(var/datum/overmap/dynamic/encounter in players.ship.current_overmap.dynamic_encounters)
-		if(!istype(encounter, /datum/overmap/dynamic/empty))
+		if(istype(encounter, /datum/overmap/dynamic/empty))
+			continue
+		if(!planet)
 			planet = encounter
+		else if(!other_planet)
+			other_planet = encounter
 			break
-	TEST_ASSERT(planet, "the sector has no planets")
+	TEST_ASSERT(planet && other_planet, "the sector needs two planets")
 	players.ship.docked_to = planet // pretend to dock, without loading the planet
 	mode.process_planet_stays()
-	TEST_ASSERT(!isnull(players.stay_started_at), "docking at a planet did not start the stay timer")
-	players.stay_started_at -= (CONFIG_GET(number/br_planet_stay) + 1) MINUTES
+	var/datum/br_planet_visit/visit = players.planet_visits[REF(planet)]
+	TEST_ASSERT(!isnull(visit?.started_at), "docking at a planet did not start the stay timer")
+	visit.started_at -= (CONFIG_GET(number/br_planet_stay) + 1) MINUTES
 	mode.process_planet_stays()
-	TEST_ASSERT(("storm" in players.stay_warned), "overstaying did not set off the planetary storm")
+	TEST_ASSERT(("storm" in visit.warned), "overstaying did not set off the planetary storm")
 	var/damaged = 0
 	for(var/area/ship_area as anything in players.ship.shuttle_port.shuttle_areas)
 		for(var/obj/machinery/machine in ship_area)
@@ -201,7 +207,20 @@
 	TEST_ASSERT(damaged, "the planetary storm broke no equipment")
 	players.ship.docked_to = null
 	mode.process_planet_stays()
-	TEST_ASSERT(isnull(players.stay_started_at) && players.stay_banked > 0, "leaving the planet did not bank the stay time")
+	TEST_ASSERT(isnull(visit.started_at) && visit.banked > 0, "leaving the planet did not bank the stay time")
+
+	// Hopping to another planet and back does not reset the first planet's timer.
+	var/banked_first = visit.banked
+	players.ship.docked_to = other_planet
+	mode.process_planet_stays()
+	players.ship.docked_to = null
+	mode.process_planet_stays()
+	players.ship.docked_to = planet
+	mode.process_planet_stays()
+	TEST_ASSERT(visit.banked >= banked_first, "visiting another planet reset the first planet's timer")
+	TEST_ASSERT(mode.visit_storm_at(visit) <= world.time, "coming back right away should find the planetary storm still raging")
+	players.ship.docked_to = null
+	mode.process_planet_stays()
 
 	mode.check_eliminations()
 	TEST_ASSERT(!mode.round_over, "round ended while the bots were alive")
@@ -294,4 +313,112 @@
 	if(mode)
 		mode.clear_storm_turfs()
 		QDEL_NULL(mode)
+	return ..()
+
+/// Crews picked in the lobby stay together on one ship, and the rest even out the crew sizes.
+/datum/unit_test/battle_royale_lobby
+	var/datum/game_mode/battle_royale/mode
+	var/list/old_crews
+	var/list/datum/dummies = list()
+
+/datum/unit_test/battle_royale_lobby/Run()
+	old_crews = GLOB.br_lobby_crews.Copy()
+	GLOB.br_lobby_crews.Cut()
+	mode = new
+	var/list/pool = mode.get_ship_pool()
+	TEST_ASSERT(length(pool) >= 3, "ship pool needs at least three ships, has [length(pool)]")
+	var/list/keys = pool.Copy()
+	for(var/i in 1 to 3)
+		var/datum/br_team/team = new /datum/br_team(pool[keys[i]])
+		var/datum/dummy_ship = new // stand-in ship: late joining only needs it to exist
+		team.ship = dummy_ship
+		dummies += dummy_ship
+		mode.teams += team
+
+	var/datum/br_lobby_crew/crew_a = new
+	crew_a.name = "Crew A"
+	crew_a.member_ckeys = list("a1", "a2", "a3", "a_absent", "a_late")
+	var/datum/br_lobby_crew/crew_b = new
+	crew_b.name = "Crew B"
+	crew_b.member_ckeys = list("b1", "b2")
+	GLOB.br_lobby_crews += list(crew_a, crew_b)
+
+	var/list/ckeys = list("s1", "a1", "b1", "s2", "a2", "s3", "b2", "a3", "s4")
+	TEST_ASSERT_EQUAL(mode.count_lobby_crews(ckeys), 2, "wrong number of lobby crews counted")
+	TEST_ASSERT_EQUAL(mode.count_lobby_units(ckeys), 6, "two crews and four single players should make six groups")
+	TEST_ASSERT_EQUAL(mode.count_lobby_units(list("a1", "a2", "a3")), 1, "a lone premade is one group, so it gets one ship and no empty one")
+	mode.assign_crews(ckeys, 3)
+
+	for(var/datum/br_lobby_crew/crew as anything in list(crew_a, crew_b))
+		var/datum/br_team/crew_team
+		for(var/ckey in crew.member_ckeys)
+			if(!(ckey in ckeys))
+				continue
+			var/datum/br_team/team = mode.team_by_ckey[ckey]
+			TEST_ASSERT(team, "[ckey] got no team")
+			if(!crew_team)
+				crew_team = team
+			TEST_ASSERT_EQUAL(team, crew_team, "[crew.name] was split over several ships")
+		TEST_ASSERT_EQUAL(crew.team, crew_team, "[crew.name] does not remember its ship")
+	TEST_ASSERT(mode.team_by_ckey["a1"] != mode.team_by_ckey["b1"], "two lobby crews were put on one ship though ships were free")
+	TEST_ASSERT(!mode.team_by_ckey["a_absent"], "a lobby crew member who is not here got a place")
+
+	var/smallest = INFINITY
+	var/largest = 0
+	var/total = 0
+	for(var/datum/br_team/team as anything in mode.teams)
+		smallest = min(smallest, length(team.pending_ckeys))
+		largest = max(largest, length(team.pending_ckeys))
+		total += length(team.pending_ckeys)
+	TEST_ASSERT_EQUAL(total, length(ckeys), "not every player got a place")
+	TEST_ASSERT(largest - smallest <= 1, "crew sizes are uneven: [smallest] to [largest]")
+
+	// Late joiners from a lobby crew join their crew's ship only while it isn't the biggest.
+	mode.deployed_at = world.time
+	var/datum/br_team/crew_ship = crew_a.team
+	TEST_ASSERT_EQUAL(mode.pick_latejoin_team("a_absent"), crew_ship, "a late crew member should join the crew's ship while sizes are even")
+	crew_ship.pending_ckeys += "a_absent"
+	var/datum/br_team/late_pick = mode.pick_latejoin_team("a_late")
+	TEST_ASSERT(late_pick != crew_ship, "late crew members stacked their ship beyond the others")
+
+/datum/unit_test/battle_royale_lobby/Destroy()
+	for(var/datum/br_team/team as anything in mode?.teams)
+		team.ship = null
+	QDEL_LIST(dummies)
+	GLOB.br_lobby_crews.Cut()
+	if(old_crews)
+		GLOB.br_lobby_crews += old_crews
+	QDEL_NULL(mode)
+	return ..()
+
+/// A crew whose players have not spawned yet doesn't win just because every other crew is gone.
+/datum/unit_test/battle_royale_pending_win
+	var/datum/game_mode/battle_royale/mode
+	var/list/datum/dummies = list()
+
+/datum/unit_test/battle_royale_pending_win/Run()
+	mode = new
+	mode.deployed_at = world.time
+	mode.gamemode_ready = TRUE
+	var/list/pool = mode.get_ship_pool()
+	var/list/keys = pool.Copy()
+	var/datum/br_team/waiting = new(pool[keys[1]])
+	var/datum/br_team/empty = new(pool[keys[2]])
+	waiting.pending_ckeys += "brtestlatecomer"
+	// Stand-in ships: the check only needs them to exist.
+	var/datum/dummy_ship = new
+	waiting.ship = dummy_ship
+	dummies += dummy_ship
+	mode.teams += list(waiting, empty)
+
+	mode.check_eliminations()
+	TEST_ASSERT(empty.eliminated, "a crew with nobody in it should be out")
+	TEST_ASSERT(!waiting.eliminated, "a crew still waiting for its players to spawn should be kept during the late join window")
+	TEST_ASSERT(!mode.round_over, "a crew with nobody spawned yet won the round")
+
+/datum/unit_test/battle_royale_pending_win/Destroy()
+	for(var/datum/br_team/team as anything in mode?.teams)
+		team.ship = null
+	QDEL_LIST(dummies)
+	QDEL_NULL(mode)
 	return ..()

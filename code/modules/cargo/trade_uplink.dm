@@ -74,6 +74,14 @@ GLOBAL_DATUM(trade_market, /datum/cargo_market/outpost)
 	/// export datum -> list of atoms on the pad it applies to
 	var/list/cached_valid_exports = list()
 
+/obj/machinery/trade_pad/Destroy()
+	// Paid orders still on their way land where the pad stood, instead of vanishing with it.
+	var/turf/spot = get_turf(src)
+	for(var/datum/supply_order/order as anything in SScargo.queued_purchases)
+		if(order.landing_zone == src)
+			order.landing_zone = spot
+	return ..()
+
 /obj/machinery/trade_pad/examine(mob/user)
 	. = ..()
 	. += span_notice("Hit it with a trade uplink to link the uplink to this pad.")

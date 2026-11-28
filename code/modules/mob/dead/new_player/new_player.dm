@@ -75,6 +75,7 @@
 				output += "<p>\[ <b>Ready</b> | [LINKIFY_READY("Not Ready", PLAYER_NOT_READY)] | [LINKIFY_READY("Observe", PLAYER_READY_TO_OBSERVE)] \]</p>"
 			if(PLAYER_READY_TO_OBSERVE)
 				output += "<p>\[ [LINKIFY_READY("Ready", PLAYER_READY_TO_PLAY)] | [LINKIFY_READY("Not Ready", PLAYER_NOT_READY)] | <b> Observe </b> \]</p>"
+		output += br_lobby_panel(src)
 	else
 		var/waiting_text = SSticker.mode?.lobby_waiting_text(src)
 		if(waiting_text) // the mode is about to place us itself
@@ -89,7 +90,7 @@
 
 	output += "</center>"
 
-	var/datum/browser/popup = new(src, "playersetup", "<div align='center'>New Player Options</div>", 250, 265)
+	var/datum/browser/popup = new(src, "playersetup", "<div align='center'>New Player Options</div>", 250, 330)
 	popup.set_window_options("can_close=0")
 	popup.set_content(output.Join())
 	popup.open(FALSE)
@@ -154,6 +155,10 @@
 	if(href_list["show_preferences"])
 		client.prefs.ShowChoices(src)
 		return 1
+
+	if(href_list["br_crew"])
+		br_lobby_topic(src, href_list["br_crew"])
+		return
 
 	if(href_list["ready"])
 		var/tready = text2num(href_list["ready"])

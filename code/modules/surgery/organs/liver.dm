@@ -118,7 +118,7 @@
 
 /obj/item/organ/liver/cybernetic/emp_act(severity)
 	. = ..()
-	if(. & EMP_PROTECT_SELF)
+	if(. & EMP_PROTECT_SELF || !owner) // nothing to affect outside a body
 		return
 	if(world.time > severe_cooldown) //So we cant just spam emp to kill people.
 		owner.adjustToxLoss(10)

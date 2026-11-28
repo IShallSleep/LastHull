@@ -11,7 +11,8 @@ someone alive on board wins.
 
 ## How a round plays
 
-The game splits ready players evenly into crews and gives each crew a different ship from a balanced pool. Ships spawn
+Friends can form a crew in the lobby before the round starts and get a ship together; the game splits everyone else
+evenly into crews. Each crew gets a different ship from a balanced pool. Ships spawn
 as far from each other as the sector allows. If there are too few players, NPC crews fill the round on their own ships,
 so even a single player gets a fight.
 
