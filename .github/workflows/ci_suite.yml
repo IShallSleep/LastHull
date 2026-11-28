@@ -2,15 +2,15 @@ name: Checks
 on:
   push:
     branches:
-      - master
+      - main
       - "project/**"
   pull_request:
     branches:
-      - master
+      - main
       - "project/**"
   merge_group:
     branches:
-      - master
+      - main
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -32,10 +32,10 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - name: Checkout Master
+      - name: Checkout Main
         uses: actions/checkout@v4
         with:
-          ref: master
+          ref: main
       - uses: actions/checkout@v4
 
       - name: Restore SpacemanDMM cache

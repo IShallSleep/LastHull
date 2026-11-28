@@ -2,10 +2,10 @@ name: Check for DMI5
 on:
   merge_group:
     branches:
-      - master
+      - main
   pull_request:
     branches:
-      - master
+      - main
 
 jobs:
   check-dmi5:
