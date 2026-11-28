@@ -225,12 +225,34 @@
 	mode.check_eliminations()
 	TEST_ASSERT(!mode.round_over, "round ended while the bots were alive")
 
+	// Bounty: posted on the crew with the most alive, taken by another crew, paid once the target is wiped out.
+	mode.post_bounty()
+	var/datum/mission/br_bounty/bounty = mode.bounty_on(bots)
+	TEST_ASSERT(bounty, "no bounty was posted on the crew with the most people alive")
+	TEST_ASSERT((bounty in get_mission_board().missions), "the bounty is not on the sector board")
+	TEST_ASSERT(!bounty.can_accept(bots.ship), "a crew could take the bounty on itself")
+	TEST_ASSERT(bounty.can_accept(players.ship), "another crew could not take the bounty")
+	mode.post_bounty() // the next bounty goes to another crew, never a second one on the same crew
+	var/on_bots = 0
+	for(var/datum/mission/br_bounty/posted as anything in mode.bounties)
+		if(posted.target == bots)
+			on_bots++
+	TEST_ASSERT_EQUAL(on_bots, 1, "a second bounty was posted on the same crew")
+	bounty.accept(players.ship, get_turf(players.ship.shuttle_port))
+	TEST_ASSERT(!bounty.can_complete(), "the bounty could be turned in while the target was alive")
+	var/funds_before = players.ship.ship_account.account_balance
+
 	for(var/datum/weakref/bot_ref as anything in bots.bot_refs)
 		var/mob/living/bot = bot_ref.resolve()
 		bot?.death()
 	mode.check_eliminations()
 	TEST_ASSERT(bots.eliminated, "bot crew with every NPC dead was not eliminated")
 	TEST_ASSERT_EQUAL(mode.winner, players, "the player crew should win once the bots are dead")
+
+	TEST_ASSERT(bounty.can_complete(), "the bounty could not be turned in after the target was wiped out")
+	var/reward = bounty.value
+	bounty.turn_in()
+	TEST_ASSERT(players.ship.ship_account.account_balance > funds_before, "turning in the bounty paid nothing (expected about [reward])")
 
 /datum/unit_test/battle_royale_bots/Destroy()
 	for(var/datum/br_team/team as anything in mode?.teams)

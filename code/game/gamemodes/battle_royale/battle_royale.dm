@@ -488,10 +488,12 @@
 			remaining++
 	priority_announce("The crew of [team.name] has been eliminated. Crews remaining: [remaining].", "Crew Eliminated", 'sound/misc/notice1.ogg', sender_override = "Battle Royale")
 	log_game("Battle royale: [team.name] eliminated, [remaining] remaining.")
+	settle_bounty(team)
 
 /// Announces the position of every surviving ship, then schedules the next sweep sooner than the last.
 /datum/game_mode/battle_royale/proc/sensor_sweep()
 	sweep_count++
+	post_bounty()
 	var/list/lines = list()
 	last_sweep_ships = list()
 	for(var/datum/br_team/team as anything in teams)
@@ -503,7 +505,7 @@
 		lines += "<b>[team.name]</b>: [team.describe_location()]"
 		var/list/position = team.get_position()
 		if(position && team.ship.current_overmap == zone_system)
-			last_sweep_ships += list(list("name" = team.name, "x" = position[1], "y" = position[2]))
+			last_sweep_ships += list(list("name" = team.name, "x" = position[1], "y" = position[2], "bounty" = !!bounty_on(team)))
 	last_sweep_lines = list()
 	for(var/line in lines)
 		last_sweep_lines += replacetext(replacetext(line, "<b>", ""), "</b>", "")

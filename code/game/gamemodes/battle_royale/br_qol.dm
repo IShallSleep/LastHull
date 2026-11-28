@@ -61,6 +61,12 @@
 			"Then a planetary storm sets in: it breaks your ship's equipment, and a burning storm front sweeps the surface, until you leave.",
 			"Warnings come 5 minutes and 1 minute ahead. Coming back to the same planet soon after continues the old timer.",
 		)))
+	if(CONFIG_GET(number/br_bounty_max))
+		. += list(list("title" = "Bounties", "lines" = list(
+			"At every sensor sweep the Sector Contract Exchange posts a bounty on the crew with the most people alive, up to [CONFIG_GET(number/br_bounty_max)] open at once.",
+			"Any other crew can take it on its trade uplink. It pays once the target crew is wiped out, to whoever holds the contract then; a ship holds one bounty at a time.",
+			"A dead crew's uplink keeps its contracts: loot it to turn them in. Bounty targets show gold on the sector map.",
+		)))
 	. += list(list("title" = "Trade and boarding", "lines" = list(
 		"There are no outposts. The captain starts with a trade uplink and a kit: a trade telepad beacon and a boarding telepad beacon.",
 		"Deploy the trade telepad on your ship to sell goods; link the uplink to it to buy goods and take missions. The uplink survives its crew, as loot.",
@@ -185,6 +191,7 @@
 		if(planet_line)
 			. += planet_line
 	. += "Next sensor sweep in [br_countdown(next_sweep_at)]"
+	. += bounty_status_lines()
 	if(last_sweep_lines)
 		. += "Sweep #[sweep_count], [br_duration(world.time - last_sweep_at)] ago:"
 		for(var/line in last_sweep_lines)

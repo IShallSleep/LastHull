@@ -132,6 +132,13 @@ BR_PLANET_MEMORY 15
 ## Minutes the ships found by a sensor sweep stay on the Sector Map. Cloaked ships are never found.
 BR_MAP_SHIP_TIME 3
 
+## Bounties: at every sensor sweep a bounty is posted on the crew with the most people alive, up to BR_BOUNTY_MAX
+## open at once (0 turns bounties off). It pays BR_BOUNTY_REWARD plus BR_BOUNTY_PER_HEAD per target crew member alive
+## when posted, once the target crew is wiped out, to the crew holding the contract.
+BR_BOUNTY_MAX 2
+BR_BOUNTY_REWARD 3000
+BR_BOUNTY_PER_HEAD 1000
+
 ## Bot crews: ships crewed by armed NPCs that guard their ship. They are added until the round
 ## has BR_FILL_CREWS crews, players included (one player alone gets 3 bot crews by default). 0 disables bots.
 BR_FILL_CREWS 4

@@ -29,6 +29,9 @@ After the first half hour, sensor sweeps broadcast the position of every ship th
 often as the round goes on. Staying at one planet doesn't work either: after 15 minutes there, a planetary storm starts
 breaking the ship's equipment.
 
+Every sweep also posts a bounty on the strongest crew; another crew can take it and gets paid once the target is wiped
+out.
+
 There are no outposts. The captain starts with a trade uplink and a deployable trade telepad for selling goods, buying
 supplies and taking missions from a contract board shared by the whole sector. The uplink stays on the captain's body
 after the crew dies, so it is worth looting.

@@ -1127,6 +1127,7 @@
 #include "code\game\gamemodes\objective_items.dm"
 #include "code\game\gamemodes\battle_royale\battle_royale.dm"
 #include "code\game\gamemodes\battle_royale\br_bots.dm"
+#include "code\game\gamemodes\battle_royale\br_bounty.dm"
 #include "code\game\gamemodes\battle_royale\br_lobby.dm"
 #include "code\game\gamemodes\battle_royale\br_map.dm"
 #include "code\game\gamemodes\battle_royale\br_planet.dm"

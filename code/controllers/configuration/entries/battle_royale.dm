@@ -143,3 +143,21 @@
 	config_entry_value = 4
 	integer = TRUE
 	min_val = 0
+
+/// Most bounties on crews open at once; one is posted at every sensor sweep. 0 turns bounties off.
+/datum/config_entry/number/br_bounty_max
+	config_entry_value = 2
+	integer = TRUE
+	min_val = 0
+
+/// Credits a bounty pays...
+/datum/config_entry/number/br_bounty_reward
+	config_entry_value = 3000
+	integer = TRUE
+	min_val = 0
+
+/// ...plus this many for each target crew member alive when it was posted.
+/datum/config_entry/number/br_bounty_per_head
+	config_entry_value = 1000
+	integer = TRUE
+	min_val = 0

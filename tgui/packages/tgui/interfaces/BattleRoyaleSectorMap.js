@@ -181,7 +181,7 @@ export const BattleRoyaleSectorMap = (_props, context) => {
                       points={`${cx},${cy - 6} ${cx - 5},${cy + 5} ${cx + 5},${
                         cy + 5
                       }`}
-                      fill="#ff4d4d"
+                      fill={ship.bounty ? '#ffc93c' : '#ff4d4d'}
                     />
                     {(() => {
                       const at = labelAt(full, cx, cy, ship.name, 4, 10);
@@ -271,6 +271,7 @@ export const BattleRoyaleSectorMap = (_props, context) => {
             <LegendItem color="#3dff6e" label="Next zone" outline />
             <LegendItem color="#ffffff" label="You" outline />
             <LegendItem color="#ff4d4d" label="Ships at last sweep" />
+            <LegendItem color="#ffc93c" label="Bounty target" />
             <LegendItem color="#c77dff" label="Signal" />
           </Stack>
           {ships.length > 0 && (
