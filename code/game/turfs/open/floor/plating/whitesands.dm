@@ -76,17 +76,14 @@
 
 ///basalt
 
+// Uses the ordinary basalt sprites: the "whitesands_basalt" states it used to ask for exist in no icon file,
+// so it rendered black.
 /turf/open/floor/plating/asteroid/basalt/whitesands
 	initial_gas_mix = SANDPLANET_DEFAULT_ATMOS
 	planetary_atmos = TRUE
 	baseturfs = /turf/open/floor/plating/asteroid/whitesands/dried
-	icon_state = "whitesands_basalt0"
 	dug = TRUE
 	light_color = COLOR_SANDPLANET_LIGHT
-
-/turf/open/floor/plating/asteroid/basalt/whitesands/Initialize(mapload, inherited_virtual_z)
-	. = ..()
-	icon_state = "whitesands_basalt[rand(0,1)]"
 
 ///grass
 

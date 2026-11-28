@@ -28,6 +28,7 @@
 	name = "overmap vessel"
 	char_rep = ">"
 	token_icon_state = "ship_point"
+	layer = 3.5 // above planets, stars and events, which sit at 3
 
 	///If TRUE stationary_icon_state and moving_icon_state are used instead of an overlay being applied to stationary_icon_state
 	var/legacy_rendering_switch = FALSE
