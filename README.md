@@ -1,41 +1,46 @@
 # Last Hull
 
-**Last Hull** is a battle royale fork of [Shiptest](https://github.com/shiptest-ss13/Shiptest), a ship-based Space Station 13 server.
+Last Hull is a battle royale fork of [Shiptest](https://github.com/shiptest-ss13/Shiptest), the ship-based Space Station 13 server.
 
-Every crew gets its own ship, and every ship is hostile. Crews start with the same budget, far apart in one big sector.
-They research, mine, salvage and land on planets as in Shiptest, while arming up for the fight.
-A storm closes in on the sector, and sensor sweeps give away every ship's position.
-Sooner or later the crews have to meet. Only one ship flies home: the last hull standing.
+Every crew gets its own ship, and every other ship is an enemy. Crews start far apart in one big sector with the same
+budget, then research, mine, salvage and land on planets as in Shiptest while they arm up. A storm closes in on the
+sector and sensor sweeps give away where everyone is, so the crews meet sooner or later. Only the last ship with
+someone alive on board wins.
 
 > Документация на русском: [BATTLE_ROYALE.md](BATTLE_ROYALE.md).
 
 ## How a round plays
 
-- **One mode only.** Ready players are split evenly into crews. Each crew gets a different ship from a balanced pool,
-  and the ships spawn as far from each other as possible. The last crew with a living member wins.
-- **One big sector.** The round takes place in a single 40×40 sector with no jump points. Ships fly freely on the
-  overmap, with inertia, a bow heading and turning.
-- **Shrinking storm.** The safe zone shrinks in stages. The next zone is always framed on the overmap ahead of time,
-  and the storm creeps towards it square by square. Outside the zone, lightning, ion pulses and meteors tear ships
-  apart and a burning storm front sweeps planets, harder with every stage. Green chevrons point back to safety.
-- **Sector map.** One window shows the whole sector: planets, the storm, the next zone, your ship, and for a few
-  minutes after a sensor sweep, every uncloaked ship it found.
-- **Sensor sweeps.** After a grace period every surviving ship's position is broadcast, more and more often.
-- **Planet timer.** A crew can't camp one planet. After 15 minutes docked, a planetary storm starts breaking the
-  ship's equipment until it leaves.
-- **No outposts.** There is no neutral ground. The captain carries a trade uplink and a deployable trade telepad
-  to sell goods, buy supplies and take missions. The uplink survives its crew, as loot.
-- **Boarding.** Grapple a ship on the same overmap square from the helm, or teleport aboard with a boarding telepad.
-- **Bot crews.** Small rounds are filled up with NPC crews on their own ships, so even one player gets a fight.
-- **Clear information.** A briefing window at roundstart, timers in the Status tab and on the helm, warnings before
-  every sweep and shrink. Admins get a Battle Royale Panel to watch crews and move the round's timers.
+The game splits ready players evenly into crews and gives each crew a different ship from a balanced pool. Ships spawn
+as far from each other as the sector allows. If there are too few players, NPC crews fill the round on their own ships,
+so even a single player gets a fight.
+
+The whole round takes place in one 40×40 sector with no jump points. Ships fly freely on the overmap with inertia and
+a bow that turns. Grappling a ship on the same square from the helm pulls both ships into the same patch of space
+for boarding, and the captain also carries a boarding telepad.
+
+The safe zone shrinks in stages. The next zone is framed on the overmap well before the storm moves, and the storm
+creeps towards that frame one square at a time. Outside the zone, ships get lightning, ion pulses and meteors, planets
+get a burning storm front, and discharges strike next to anyone who tries to wait it out indoors. Green chevrons next
+to your ship point back to safety.
+
+After the first half hour, sensor sweeps broadcast the position of every ship that isn't cloaked, and they come more
+often as the round goes on. Staying at one planet doesn't work either: after 15 minutes there, a planetary storm starts
+breaking the ship's equipment.
+
+There are no outposts. The captain starts with a trade uplink and a deployable trade telepad for selling goods, buying
+supplies and taking missions from a contract board shared by the whole sector. The uplink stays on the captain's body
+after the crew dies, so it is worth looting.
+
+A briefing window opens at roundstart, the Status tab keeps every timer, and the helm has a sector map with the planets,
+the zone and the ships the last sweep found. Admins get a Battle Royale Panel to watch the crews and move the timers.
 
 Every timer and number is set in the BATTLE ROYALE section of [config/game_options.txt](config/game_options.txt).
 
 ## Running a server
 
-Build with `BUILD.cmd` in the root folder, then start the server. To play alone on your machine, run `run_local.bat`:
-it starts DreamDaemon on port 1337 and connects DreamSeeker to it. One ready player gets a round against bot crews.
+Build with `BUILD.cmd` in the root folder, then start the server. To play alone, run `run_local.bat`. It starts
+DreamDaemon on port 1337 and connects DreamSeeker to it, and a single ready player gets a round against bot crews.
 
 General setup is unchanged from Shiptest:
 
