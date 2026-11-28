@@ -236,6 +236,7 @@
 	TEST_ASSERT_EQUAL(length(mode.bounties), 1, "a bounty was posted on the only player crew, which nobody but bots could hunt")
 	// A target can't take its own bounty through someone else's uplink.
 	var/datum/mission/br_bounty/own_bounty = new(get_mission_board(), players, 1000, mode)
+	mode.bounties += own_bounty
 	TEST_ASSERT(own_bounty.accept_refusal(bots.ship, survivor), "a target crew member could take the bounty on their own crew through another ship")
 	qdel(own_bounty)
 	TEST_ASSERT(!(own_bounty in mode.bounties), "a deleted bounty stayed in the mode's list")

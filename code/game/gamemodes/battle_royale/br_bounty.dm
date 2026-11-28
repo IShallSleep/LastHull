@@ -75,29 +75,25 @@
 	if(!max_open)
 		return
 	var/open = 0
-	var/alive_crews = 0
 	for(var/datum/mission/br_bounty/bounty as anything in bounties.Copy())
 		if(QDELETED(bounty))
 			bounties -= bounty
 			continue
 		if(!bounty.target.eliminated)
 			open++
+	if(open >= max_open)
+		return
+	// The target is the crew with the most people alive that has no bounty yet and someone to hunt it.
 	var/datum/br_team/target
 	var/most_alive = 0
 	for(var/datum/br_team/team as anything in shuffle(teams.Copy()))
-		if(team.eliminated || QDELETED(team.ship))
+		if(team.eliminated || QDELETED(team.ship) || bounty_on(team) || !has_bounty_hunter(team))
 			continue
 		var/alive = team.count_alive()
-		if(alive > most_alive && !bounty_on(team))
+		if(alive > most_alive)
 			target = team
 			most_alive = alive
-	if(open >= max_open || !target)
-		return
-	// A bounty needs a player crew other than the target to hunt it: bots never take contracts.
-	for(var/datum/br_team/team as anything in teams)
-		if(team != target && !team.is_bot && !team.eliminated && !QDELETED(team.ship))
-			alive_crews++
-	if(!alive_crews)
+	if(!target)
 		return
 	var/reward = CONFIG_GET(number/br_bounty_reward) + CONFIG_GET(number/br_bounty_per_head) * most_alive
 	var/datum/mission_board/board = get_mission_board()
@@ -108,6 +104,14 @@
 	bounties += bounty
 	priority_announce("A bounty of [bounty.value] credits is posted on [target.name] ([most_alive] crew alive). Any other crew can take the contract on its trade uplink; it pays once [target.name] is wiped out.", "Bounty Posted", 'sound/misc/notice1.ogg', sender_override = "Sector Contract Exchange")
 	log_game("Battle royale: bounty of [bounty.value] posted on [target.name].")
+
+/// TRUE if a player crew other than the target, with someone alive in the game, could hunt it. Bots never take
+/// contracts, and a crew whose players are all still waiting to spawn can't either.
+/datum/game_mode/battle_royale/proc/has_bounty_hunter(datum/br_team/target)
+	for(var/datum/br_team/team as anything in teams)
+		if(team != target && !team.is_bot && !team.eliminated && !QDELETED(team.ship) && team.count_alive())
+			return TRUE
+	return FALSE
 
 /// A crew is out: its bounty can be turned in, or is withdrawn if nobody took it.
 /datum/game_mode/battle_royale/proc/settle_bounty(datum/br_team/team)
